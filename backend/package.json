@@ -1,14 +1,18 @@
 {
   "name": "eficacia-brasil-api",
   "version": "1.0.0",
-  "description": "API do catálogo e painel da Farmácia Eficácia Brasil",
+  "description": "API do cat\u00e1logo e painel da Farm\u00e1cia Efic\u00e1cia Brasil",
   "main": "src/server.js",
   "type": "commonjs",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "seed:demo": "node src/seed-demo.js"
+    "seed:demo": "node src/seed-demo.js",
+    "import:produtos": "node src/import-produtos.js",
+    "rehost:images": "node src/rehost-images.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
