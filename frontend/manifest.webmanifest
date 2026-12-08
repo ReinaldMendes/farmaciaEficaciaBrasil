@@ -1,0 +1,22 @@
+{
+  "name": "Farmácia Eficácia Brasil",
+  "short_name": "Eficácia Brasil",
+  "description": "Farmácia de manipulação em Ponta Grossa — catálogo e pedidos pelo WhatsApp.",
+  "lang": "pt-BR",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf8f1",
+  "theme_color": "#06303a",
+  "categories": ["health", "shopping"],
+  "icons": [
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Ver catálogo", "url": "/#catalogo" },
+    { "name": "Falar no WhatsApp", "url": "https://wa.me/5542988114145" }
+  ]
+}

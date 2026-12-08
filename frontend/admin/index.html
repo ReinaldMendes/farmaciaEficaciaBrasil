@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Painel — Eficácia Brasil</title>
+<link rel="icon" href="/assets/favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form class="login__box" id="loginForm">
+    <img src="/assets/logo.png" alt="Eficácia Brasil">
+    <h1>Painel administrativo</h1>
+    <label>E-mail<input type="email" id="lEmail" required autocomplete="username"></label>
+    <label>Senha<input type="password" id="lPass" required autocomplete="current-password"></label>
+    <p class="err" id="lErr" hidden></p>
+    <button class="btn btn--gold" type="submit">Entrar</button>
+    <a href="/" class="login__back">← Voltar ao catálogo</a>
+  </form>
+</div>
+
+<div id="app" class="app" hidden>
+  <aside class="nav" id="nav">
+    <div class="nav__brand"><img src="/assets/emblem.png" alt="" width="38" height="38"><div><b>Eficácia</b><small>Painel da loja</small></div></div>
+    <nav id="navLinks"></nav>
+    <div class="nav__foot"><a href="/" target="_blank">Ver catálogo ↗</a><button id="logout">Sair</button></div>
+  </aside>
+  <div class="main">
+    <header class="bar"><button class="burger" id="burger" aria-label="Menu">☰</button><h2 id="pageTitle"></h2><div id="barAct"></div></header>
+    <div class="content" id="view"></div>
+  </div>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<div class="mdl" id="mdl" hidden><div class="mdl__box" id="mdlBox"></div></div>
+<div class="toast" id="toast"></div>
+<script src="/config.js"></script>
+<script src="/admin/admin.js"></script>
+</body>
+</html>

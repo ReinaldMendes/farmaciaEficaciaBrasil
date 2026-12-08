@@ -1,0 +1,12 @@
+{
+  "name": "eficacia-brasil",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Catálogo + painel da Farmácia Eficácia Brasil (deploy único no Railway)",
+  "scripts": {
+    "postinstall": "cd backend && npm install --omit=dev",
+    "start": "cd backend && node src/server.js",
+    "seed:demo": "cd backend && node src/seed-demo.js"
+  },
+  "engines": { "node": ">=18" }
+}

@@ -1,1 +1,69 @@
-# farmaciaEficaciaBrasil
+# Farmácia Eficácia Brasil — Catálogo + Painel
+
+Catálogo online (PWA instalável) com carrinho, frete por CEP e envio do pedido para o WhatsApp da loja, mais painel administrativo com pedidos, produtos com fotos, categorias, frete, **módulo Mercado Livre** e **agenda**.
+
+**Stack:** Node/Express · PostgreSQL (Railway) · Cloudinary (fotos) · front-end estático sem build (Vercel ou servido pela própria API).
+
+```
+eficacia/
+├─ backend/    API (Express + Postgres)         → Railway
+│  └─ src/     db, rotas públicas/admin, frete, Mercado Livre, agenda
+└─ frontend/   Catálogo (index.html) + /admin    → Vercel (ou servido pela API)
+   └─ assets/  logo, emblema, ícones do app/navegador, fotos demo
+```
+
+## 1. Rodar localmente
+```bash
+cd backend && cp .env.example .env     # preencha DATABASE_URL, JWT_SECRET, ADMIN_*
+npm install && npm start               # http://localhost:3000 (catálogo) · /admin (painel)
+npm run seed:demo                      # opcional: 16 produtos demonstrativos para apresentar ao cliente
+```
+No primeiro start o sistema cria as tabelas, as categorias padrão, as regras de frete padrão e o usuário admin (`ADMIN_EMAIL` / `ADMIN_PASSWORD`).
+
+## 2. Deploy
+
+### Opção A — tudo no Railway (mais simples)
+1. Novo projeto no Railway → **Deploy from repo** (raiz do repositório) + plugin **PostgreSQL**.
+2. Variáveis (veja `backend/.env.example`): `DATABASE_URL` (referência ao Postgres), `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CLOUDINARY_*`, `PUBLIC_URL`.
+3. O `package.json` da raiz instala o backend e inicia o servidor, que também entrega o catálogo e o painel. Aponte o domínio `eficaciabrasil.com.br` para o serviço.
+
+### Opção B — front na Vercel + API no Railway (como na Loja Florescer)
+1. Railway: serviço com **Root Directory = `backend`**, mais `FRONTEND_ORIGIN=https://seu-dominio` e `PUBLIC_URL=https://seu-dominio`.
+2. Vercel: projeto com **Root Directory = `frontend`**. Edite `frontend/config.js` → `window.EB_API = 'https://SUA-API.up.railway.app'`.
+3. Painel em `https://seu-dominio/admin/`.
+
+## 3. Primeiro acesso
+Entre em `/admin/` com `ADMIN_EMAIL` / `ADMIN_PASSWORD` e **troque a senha** (Configurações). Depois:
+1. **Configurações** → confira WhatsApp (`5542988114145`), telefone, e-mail, endereço, horário e o texto de **Sobre**.
+2. **Categorias** → ajuste as categorias padrão (aparecem na lateral do catálogo).
+3. **Produtos** → cadastre com fotos (Cloudinary). Se usou `seed:demo`, exclua os produtos demonstrativos (palavra-chave “demo”).
+4. **Frete** → ajuste valores e prazos (seção 5).
+
+## 4. Fluxo do cliente
+Catálogo com **rolagem infinita** e categorias na lateral → carrinho → entrega (retirada na loja ou CEP com cálculo de frete) → dados + receita opcional → **“Finalizar no WhatsApp”**. O pedido é gravado no banco (preços e frete são recalculados no servidor) e o cliente é levado ao WhatsApp da loja com a mensagem pronta (itens, total, endereço, pagamento, link da receita). No painel o pedido aparece com os dados e o contato do cliente (botão “Chamar” no WhatsApp), status, rastreio e anotações internas.
+
+## 5. Frete
+- Regras editáveis em **Frete**: retirada, entrega local (por cidade/faixa de CEP), envio por UF ou Brasil; valor base + valor por kg extra; grátis acima de X; prazo em texto. Vale a regra mais específica de cada modalidade.
+- Consulta de CEP: ViaCEP (BrasilAPI de reserva). Se o CEP não for localizado, o cliente informa cidade/UF.
+- **Cotação real (Correios/transportadoras):** defina `MELHOR_ENVIO_TOKEN` (e `ORIGIN_CEP`). PAC/SEDEX passam a ser exibidos fora das cidades de entrega local.
+
+## 6. Mercado Livre
+1. Em https://developers.mercadolivre.com.br crie um aplicativo. Em **Redirect URI** cadastre exatamente `https://SUA-API/api/ml/callback` (valor sugerido no painel).
+2. Painel → **Mercado Livre** → App ID, Client Secret e Redirect URI → **Salvar** → **Conectar conta**. (Também funciona por variáveis `ML_APP_ID`, `ML_CLIENT_SECRET`, `ML_REDIRECT_URI`.)
+3. Em cada produto: **Publicar no ML** → título (60 caracteres), categoria (“Sugerir pelo título”), tipo de anúncio, quantidade e atributos obrigatórios da categoria (marca, GTIN…). Depois: **atualizar preço/estoque**, **pausar/reativar**, **sincronizar status** e abrir o anúncio.
+4. Tokens são renovados automaticamente.
+
+> ⚠️ O Mercado Livre proíbe ou restringe medicamentos (inclusive manipulados e de venda sob prescrição). Publique apenas itens permitidos (dermocosméticos, cosméticos, suplementos regularizados etc.).
+>
+> O módulo foi validado contra uma API simulada, não contra a real (sem credenciais). Os primeiros anúncios podem exigir ajuste de atributos por categoria — o painel exibe a mensagem de erro devolvida pelo Mercado Livre.
+
+## 7. Agenda
+Compromissos (atendimento, consulta, retirada, entrega, manipulação) em calendário mensal, com atalho “Agendar” dentro do pedido. Há um **endereço ICS secreto** (somente leitura) para assinar no Google Agenda/Outlook/Apple. A tabela já tem o campo `google_event_id` para a futura integração de escrita com a API do Google Calendar.
+
+## 8. App e ícones
+`manifest.webmanifest` + `sw.js`: o catálogo é instalável (“Baixar app” no cabeçalho; no iPhone mostra o passo “Adicionar à Tela de Início”). Favicon, ícones 192/512, ícone maskable, apple-touch e imagem de compartilhamento (og) estão em `frontend/assets/`.
+
+## 9. Segurança e observações
+- Login com JWT (12 h), senha com bcrypt, limite de tentativas, validação e recálculo de preços/frete no servidor, uploads restritos a imagem/PDF.
+- Sem `CLOUDINARY_*`, as fotos ficam no disco do servidor (só para testes — no Railway o disco é temporário).
+- Conteúdo regulatório: o catálogo avisa que manipulados dependem de prescrição; revise textos e promoções com o responsável técnico (ANVISA/CFF).
