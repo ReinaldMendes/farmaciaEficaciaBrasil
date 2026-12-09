@@ -18,15 +18,16 @@ const ICONS = { 'Skin Care': '✦', 'Detox': '☘', 'Suplementos': '◈', 'Belez
       cats[p.category] = r.rows[0].id;
     }
     const images = JSON.stringify((p.images || []).map(url => ({ url, public_id: '' })));
-    const st = searchText({ name: p.name, tags: 'importado', short_desc: '', description: '', sku: '' }, p.category);
+    const st = searchText({ name: p.name, tags: 'importado', short_desc: p.short_desc || '', description: p.description || '', sku: '' }, p.category);
     const ex = await q('SELECT id, images FROM products WHERE slug=$1', [p.slug]);
     if (ex.rowCount) {   // não sobrescreve fotos/descrição já editadas no painel
       await q('UPDATE products SET name=$2, price=$3, category_id=$4, search_text=$5, updated_at=now() WHERE id=$1', [ex.rows[0].id, p.name, p.price, cats[p.category], st]);
       if (!(ex.rows[0].images || []).length && p.images.length) await q('UPDATE products SET images=$2 WHERE id=$1', [ex.rows[0].id, images]);
+      if (p.description) await q("UPDATE products SET description=$2, short_desc=$3 WHERE id=$1 AND COALESCE(description,'')=''", [ex.rows[0].id, p.description, p.short_desc || '']);
       updated++;
     } else {
-      await q(`INSERT INTO products(name,slug,price,category_id,images,tags,brand,weight_g,search_text,active) VALUES($1,$2,$3,$4,$5,'importado','',150,$6,true)`,
-        [p.name, p.slug, p.price, cats[p.category], images, st]);
+      await q(`INSERT INTO products(name,slug,price,category_id,images,tags,brand,weight_g,search_text,active,description,short_desc) VALUES($1,$2,$3,$4,$5,'importado','',150,$6,true,$7,$8)`,
+        [p.name, p.slug, p.price, cats[p.category], images, st, p.description || '', p.short_desc || '']);
       created++;
     }
   }
