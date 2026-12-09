@@ -338,12 +338,60 @@ $('#btnInstall').onclick = install; $('#btnInstall2').onclick = install;
 $('#iosmodal').addEventListener('click', e => { if (e.target.id === 'iosmodal' || e.target.matches('[data-close]')) closeModal('iosmodal'); });
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
+
+/* ---------------- banners promocionais ---------------- */
+function bannerImg(u, w) {
+  if (!u) return '';
+  if (/res\.cloudinary\.com/.test(u) && u.includes('/upload/') && !/\/upload\/[a-z_]+,/.test(u)) return u.replace('/upload/', `/upload/f_auto,q_auto,w_${w}/`);
+  return u.startsWith('/uploads/') ? API + u : u;
+}
+function bannerHref(url, title) {
+  if (!url) return '';
+  if (url === 'whatsapp') return waUrl(title ? 'Olá! Vi a promoção "' + title + '" no site e gostaria de saber mais.' : 'Olá! Vi uma promoção no site e gostaria de saber mais.');
+  return url;
+}
+async function loadBanners() {
+  const sec = $('#promo'); if (!sec) return;
+  let rows = []; try { rows = await api('/banners'); } catch (e) { return; }
+  if (!rows.length) { sec.hidden = true; return; }
+  const track = $('#promoTrack');
+  track.innerHTML = rows.map((b, i) => {
+    const href = bannerHref(b.link_url, b.title), ext = /^https?:\/\//.test(href) && !href.startsWith(location.origin);
+    const inner = `<picture>${b.mobile_url ? `<source media="(max-width:700px)" srcset="${esc(bannerImg(b.mobile_url, 900))}">` : ''}<img src="${esc(bannerImg(b.image_url, 1600))}" alt="${esc(b.title || 'Promoção')}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"></picture>` +
+      (b.show_text && (b.title || b.subtitle || b.button_label) ? `<div class="promo__txt">${b.title ? `<h2 class="promo__t">${esc(b.title)}</h2>` : ''}${b.subtitle ? `<p class="promo__s">${esc(b.subtitle)}</p>` : ''}${b.button_label ? `<span class="promo__b">${esc(b.button_label)} <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6l6 6-6 6"/></svg></span>` : ''}</div>` : '');
+    const cls = `promo__slide${b.mobile_url ? ' has-m' : ''}${b.text_theme === 'dark' ? ' promo__slide--dark' : ''}`;
+    const lbl = `role="group" aria-roledescription="slide" aria-label="${i + 1} de ${rows.length}"`;
+    return href ? `<a class="${cls}" ${lbl} href="${esc(href)}" data-b="${b.id}"${ext ? ' target="_blank" rel="noopener"' : ''}>${inner}</a>` : `<div class="${cls}" ${lbl}>${inner}</div>`;
+  }).join('');
+  sec.hidden = false;
+  track.addEventListener('click', e => { const a = e.target.closest('a[data-b]'); if (!a) return;
+    try { navigator.sendBeacon ? navigator.sendBeacon(`${API}/api/public/banners/${a.dataset.b}/click`) : fetch(`${API}/api/public/banners/${a.dataset.b}/click`, { method: 'POST', keepalive: true }); } catch (x) {} });
+  if (rows.length < 2) return;
+  const slides = $$('.promo__slide', track), dots = $('#promoDots'), prev = $('#promoPrev'), next = $('#promoNext');
+  dots.innerHTML = slides.map((_, i) => `<button type="button" aria-label="Ir para o banner ${i + 1}"></button>`).join('');
+  dots.hidden = false; prev.hidden = next.hidden = false;
+  let cur = 0, timer, paused = false;
+  const go = (i, smooth = true) => { cur = (i + slides.length) % slides.length; track.scrollTo({ left: slides[cur].offsetLeft - track.offsetLeft, behavior: smooth ? 'smooth' : 'auto' }); mark(); };
+  const mark = () => $$('button', dots).forEach((d, i) => d.setAttribute('aria-current', String(i === cur)));
+  mark();
+  track.addEventListener('scroll', () => { clearTimeout(track._t); track._t = setTimeout(() => { cur = Math.round(track.scrollLeft / track.clientWidth); mark(); }, 80); }, { passive: true });
+  prev.onclick = () => go(cur - 1); next.onclick = () => go(cur + 1);
+  dots.onclick = e => { const i = $$('button', dots).indexOf(e.target.closest('button')); if (i >= 0) go(i); };
+  addEventListener('resize', () => go(cur, false));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const tick = () => { if (!paused && !document.hidden) go(cur + 1); };
+  const start = () => { clearInterval(timer); timer = setInterval(tick, 5500); };
+  ['mouseenter', 'focusin', 'touchstart'].forEach(ev => sec.addEventListener(ev, () => { paused = true; }, { passive: true }));
+  ['mouseleave', 'focusout', 'touchend'].forEach(ev => sec.addEventListener(ev, () => { paused = false; start(); }, { passive: true }));
+  start();
+}
+
 /* ---------------- init ---------------- */
 addEventListener('scroll', () => $('#top').classList.toggle('is-stuck', scrollY > 8), { passive: true });
 $('#yr').textContent = new Date().getFullYear();
 (function init() {
   const u = new URL(location.href); F.category = u.searchParams.get('c') || ''; F.q = u.searchParams.get('q') || ''; $('#q').value = F.q;
-  renderBadge(); loadConfig(); loadCats(); loadMore(true);
+  renderBadge(); loadConfig(); loadCats(); loadMore(true); loadBanners();
   if (io) io.observe($('#sentinel')); else addEventListener('scroll', () => { if (innerHeight + scrollY > document.body.offsetHeight - 900) loadMore(); }, { passive: true });
   routeHash();
 })();

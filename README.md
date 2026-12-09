@@ -83,3 +83,11 @@ e sirva o site pelo Railway (opção A). Na opção B (Vercel), adicione em `fro
 
 Depois do deploy: Google Search Console → adicionar o domínio → enviar `https://seudominio/sitemap.xml`.
 Preencha a descrição e as fotos de cada produto no painel: páginas sem texto rendem pouco no Google.
+
+## Banners promocionais
+
+Painel → **Banners**: envie a imagem (1600×600 no computador; 1000×800 no celular, opcional), defina título, texto e botão sobre a imagem (opcional),
+link (catálogo, categoria, WhatsApp da loja ou qualquer endereço), período (começa/termina), ordem e liga/desliga.
+Os banners no ar aparecem em um carrossel abaixo da faixa inicial do site (automático quando há 2 ou mais; setas, pontos e deslizar no celular).
+Cada banner conta os cliques. Imagens vão para o Cloudinary (pasta `eficacia/banners`) ou para `/uploads` se o Cloudinary não estiver configurado.
+API: `GET /api/public/banners` (público) e `/api/admin/banners` (CRUD, exige login).

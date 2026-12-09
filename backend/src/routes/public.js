@@ -19,6 +19,18 @@ router.get('/config', wrap(async (req, res) => {
     hours: s.hours, instagram: s.instagram, about_title: s.about_title, about: s.about, pix_note: s.pix_note, min_order: s.min_order || 0 });
 }));
 
+// Banners promocionais ativos e dentro do período
+router.get('/banners', wrap(async (req, res) => {
+  const { rows } = await q(`SELECT id,title,subtitle,button_label,link_url,image_url,mobile_url,show_text,text_theme FROM banners
+     WHERE active AND (starts_at IS NULL OR starts_at<=now()) AND (ends_at IS NULL OR ends_at>=now()) ORDER BY position,id DESC LIMIT 12`);
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json(rows);
+}));
+router.post('/banners/:id/click', rateLimit('bclick', 60, 60000), wrap(async (req, res) => {
+  await q('UPDATE banners SET clicks=clicks+1 WHERE id=$1 AND active', [parseInt(req.params.id) || 0]);
+  res.status(204).end();
+}));
+
 router.get('/categories', wrap(async (req, res) => {
   const { rows } = await q(`SELECT c.id,c.name,c.slug,c.icon,
       (SELECT COUNT(*)::int FROM products p WHERE p.category_id=c.id AND p.active) AS count

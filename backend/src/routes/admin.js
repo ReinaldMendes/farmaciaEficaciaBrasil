@@ -58,7 +58,7 @@ router.get('/dashboard', wrap(async (req, res) => {
 router.post('/upload', imgUpload.array('files', 10), wrap(async (req, res) => {
   if (!req.files || !req.files.length) return res.status(400).json({ error: 'Nenhum arquivo enviado.' });
   const out = [];
-  for (const f of req.files) out.push(await saveFile(f, 'produtos'));
+  for (const f of req.files) out.push(await saveFile(f, req.query.folder === 'banners' ? 'banners' : 'produtos'));
   res.json({ files: out });
 }));
 
@@ -188,6 +188,38 @@ router.put('/shipping/:id', wrap(async (req, res) => {
   res.json(r.rows[0]);
 }));
 router.delete('/shipping/:id', wrap(async (req, res) => { await q('DELETE FROM shipping_rules WHERE id=$1', [req.params.id]); res.json({ ok: true }); }));
+
+// ---------- banners promocionais ----------
+function bannerPayload(b) {
+  const dateOrNull = (v) => { if (!v) return null; const d = new Date(v); return isNaN(d) ? null : d.toISOString(); };
+  let link = String(b.link_url || '').trim().slice(0, 500);
+  if (/^[a-z][a-z0-9+.-]*:/i.test(link) && !/^https?:\/\//i.test(link)) link = '';          // só http(s): bloqueia javascript:, data: etc.
+  else if (link && !/^(https?:\/\/|\/|#|whatsapp$)/i.test(link)) link = 'https://' + link;     // "site.com" -> https://site.com
+  return { title: String(b.title || '').trim().slice(0, 120), subtitle: String(b.subtitle || '').trim().slice(0, 220), button_label: String(b.button_label || '').trim().slice(0, 40),
+    link_url: link, image_url: String(b.image_url || ''), image_public_id: String(b.image_public_id || ''), mobile_url: String(b.mobile_url || ''), mobile_public_id: String(b.mobile_public_id || ''),
+    show_text: b.show_text !== false, text_theme: b.text_theme === 'dark' ? 'dark' : 'light', active: b.active !== false,
+    starts_at: dateOrNull(b.starts_at), ends_at: dateOrNull(b.ends_at), position: parseInt(b.position) || 0 };
+}
+const BCOLS = ['title', 'subtitle', 'button_label', 'link_url', 'image_url', 'image_public_id', 'mobile_url', 'mobile_public_id', 'show_text', 'text_theme', 'active', 'starts_at', 'ends_at', 'position'];
+router.get('/banners', wrap(async (req, res) => res.json((await q('SELECT * FROM banners ORDER BY position,id DESC')).rows)));
+router.post('/banners', wrap(async (req, res) => {
+  const v = bannerPayload(req.body); if (!v.image_url) return res.status(400).json({ error: 'Envie a imagem do banner.' });
+  const r = await q(`INSERT INTO banners(${BCOLS.join(',')}) VALUES(${BCOLS.map((_, i) => '$' + (i + 1)).join(',')}) RETURNING *`, BCOLS.map(k => v[k]));
+  res.status(201).json(r.rows[0]);
+}));
+router.put('/banners/:id', wrap(async (req, res) => {
+  const old = (await q('SELECT * FROM banners WHERE id=$1', [req.params.id])).rows[0]; if (!old) return res.status(404).json({ error: 'Banner não encontrado.' });
+  const v = bannerPayload(req.body); if (!v.image_url) return res.status(400).json({ error: 'Envie a imagem do banner.' });
+  const r = await q(`UPDATE banners SET ${BCOLS.map((k, i) => `${k}=$${i + 2}`).join(',')}, updated_at=now() WHERE id=$1 RETURNING *`, [req.params.id, ...BCOLS.map(k => v[k])]);
+  if (old.image_public_id && old.image_public_id !== v.image_public_id) removeFile(old.image_public_id);
+  if (old.mobile_public_id && old.mobile_public_id !== v.mobile_public_id) removeFile(old.mobile_public_id);
+  res.json(r.rows[0]);
+}));
+router.delete('/banners/:id', wrap(async (req, res) => {
+  const old = (await q('DELETE FROM banners WHERE id=$1 RETURNING image_public_id,mobile_public_id', [req.params.id])).rows[0];
+  if (old) { removeFile(old.image_public_id); removeFile(old.mobile_public_id); }
+  res.json({ ok: true });
+}));
 
 // ---------- configurações ----------
 router.get('/settings', wrap(async (req, res) => {

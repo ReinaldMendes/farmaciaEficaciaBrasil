@@ -50,7 +50,7 @@ $('#loginForm').onsubmit = async (e) => {
 };
 
 /* ---------- navegação ---------- */
-const ROUTES = [['painel', 'Painel', '◈'], ['pedidos', 'Pedidos', '🧾'], ['produtos', 'Produtos', '❖'], ['categorias', 'Categorias', '☰'], ['mercadolivre', 'Mercado Livre', '🛒'], ['frete', 'Frete', '🚚'], ['agenda', 'Agenda', '📅'], ['config', 'Configurações', '⚙']];
+const ROUTES = [['painel', 'Painel', '◈'], ['pedidos', 'Pedidos', '🧾'], ['produtos', 'Produtos', '❖'], ['categorias', 'Categorias', '☰'], ['banners', 'Banners', '🖼'], ['mercadolivre', 'Mercado Livre', '🛒'], ['frete', 'Frete', '🚚'], ['agenda', 'Agenda', '📅'], ['config', 'Configurações', '⚙']];
 const VIEWS = {};
 async function boot() {
   $('#login').hidden = true; $('#app').hidden = false;
@@ -291,6 +291,95 @@ function ruleModal(r) {
   $('[data-x2]', box).onclick = closeModal;
   if (!isNew) $('#rDel').onclick = guard(async () => { if (!confirm('Excluir regra?')) return; await api('/shipping/' + r.id, { method: 'DELETE' }); closeModal(); VIEWS.frete(); });
   $('#rSave').onclick = guard(async () => { await api(isNew ? '/shipping' : '/shipping/' + r.id, { method: isNew ? 'POST' : 'PUT', body: { name: $('#rName').value, method: $('#rMethod').value, scope: $('#rScope').value, scope_value: $('#rVal').value, price: $('#rPrice').value, price_per_kg: $('#rKg').value, free_above: $('#rFree').value, deadline: $('#rDead').value, active: $('#rAct').checked, position: $('#rPos').value } }); closeModal(); toast('Regra salva'); VIEWS.frete(); });
+}
+
+
+/* =========================== BANNERS =========================== */
+const bImg = (u, w = 600) => !u ? '' : (u.startsWith('/uploads/') ? API + u : (/res\.cloudinary\.com/.test(u) && u.includes('/upload/') && !/\/upload\/[a-z_]+,/.test(u) ? u.replace('/upload/', `/upload/f_auto,q_auto,w_${w}/`) : u));
+const bLocal = (v) => v ? toLocalInput(v) : '';
+function bannerStatus(b) {
+  const n = Date.now();
+  if (!b.active) return ['inativo', 'Desligado'];
+  if (b.starts_at && new Date(b.starts_at) > n) return ['novo', 'Agendado'];
+  if (b.ends_at && new Date(b.ends_at) < n) return ['cancelado', 'Expirado'];
+  return ['ativo', 'No ar'];
+}
+VIEWS.banners = async () => {
+  const rows = await api('/banners');
+  $('#barAct').innerHTML = '<button class="btn btn--ink" id="bNew">+ Novo banner</button>'; $('#bNew').onclick = () => bannerModal();
+  const live = rows.filter(b => bannerStatus(b)[0] === 'ativo').length;
+  $('#view').innerHTML = `<div class="note note--teal">Os banners aparecem em um carrossel logo abaixo da faixa inicial do catálogo, na ordem abaixo (menor número primeiro). Com <b>um</b> banner ele fica fixo; com <b>dois ou mais</b> eles passam sozinhos.
+    Tamanho recomendado: <b>1600 × 600 px</b> no computador e <b>1000 × 800 px</b> no celular (opcional). JPG, PNG ou WEBP até 8 MB. Agora há <b>${live}</b> no ar.</div>
+    ${rows.length ? `<div class="bgrid">${rows.map(b => { const [k, l] = bannerStatus(b); return `<article class="card bcard">
+      <div class="bcard__img"><img src="${esc(bImg(b.image_url, 700))}" alt="" loading="lazy">${b.mobile_url ? '<span class="bcard__m" title="Tem versão para celular">📱</span>' : ''}</div>
+      <div class="bcard__b"><div class="bcard__t"><b>${esc(b.title || 'Sem título')}</b><span class="pill s-${k}">${l}</span></div>
+        <small>${b.starts_at || b.ends_at ? `${b.starts_at ? 'De ' + dt(b.starts_at) : ''}${b.ends_at ? ' até ' + dt(b.ends_at) : ''}` : 'Sem prazo definido'}</small>
+        <small>${b.link_url ? 'Link: ' + esc(b.link_url) : 'Sem link'} · ${b.clicks} clique${b.clicks === 1 ? '' : 's'} · ordem ${b.position}</small>
+        <div class="bcard__a"><button class="btn btn--line btn--sm" data-e="${b.id}">Editar</button><button class="btn btn--line btn--sm" data-t="${b.id}">${b.active ? 'Desligar' : 'Ligar'}</button></div></div></article>`; }).join('')}</div>`
+    : '<div class="card"><p class="empty">Nenhum banner ainda. Clique em <b>+ Novo banner</b> para criar o primeiro.</p></div>'}`;
+  $('#view').onclick = guard(async (e) => {
+    const eb = e.target.closest('[data-e]'); if (eb) return bannerModal(rows.find(r => r.id === +eb.dataset.e));
+    const tb = e.target.closest('[data-t]'); if (tb) { const b = rows.find(r => r.id === +tb.dataset.t); await api('/banners/' + b.id, { method: 'PUT', body: { ...b, active: !b.active } }); toast(b.active ? 'Banner desligado' : 'Banner ligado'); VIEWS.banners(); }
+  });
+};
+async function bannerModal(b) {
+  const isNew = !b; b = b || { title: '', subtitle: '', button_label: '', link_url: '', image_url: '', image_public_id: '', mobile_url: '', mobile_public_id: '', show_text: false, text_theme: 'light', active: true, starts_at: null, ends_at: null, position: 0 };
+  const cats = await api('/categories').catch(() => []);
+  const S = { ...b };
+  const box = modal(isNew ? 'Novo banner' : 'Editar banner', `
+    <div class="r2">
+      <div class="fld"><label>Imagem — computador * <small>(1600 × 600)</small></label><div class="bup" id="upD"></div><input type="file" id="fD" accept="image/jpeg,image/png,image/webp" hidden></div>
+      <div class="fld"><label>Imagem — celular <small>(1000 × 800, opcional)</small></label><div class="bup bup--m" id="upM"></div><input type="file" id="fM" accept="image/jpeg,image/png,image/webp" hidden></div>
+    </div>
+    <div class="fld"><label>Título (nome do banner)</label><input id="bTitle" value="${esc(S.title)}" maxlength="120" placeholder="Ex.: Semana do Skin Care — 15% off"></div>
+    <div class="chk"><label><input type="checkbox" id="bShow" ${S.show_text ? 'checked' : ''}> Escrever texto e botão sobre a imagem</label></div>
+    <div id="bTxt">
+      <div class="fld"><label>Subtítulo</label><input id="bSub" value="${esc(S.subtitle)}" maxlength="220" placeholder="Ex.: Fórmulas personalizadas com preço especial até domingo"></div>
+      <div class="r2"><div class="fld"><label>Texto do botão</label><input id="bBtn" value="${esc(S.button_label)}" maxlength="40" placeholder="Ver ofertas"></div>
+      <div class="fld"><label>Cor do texto</label><select id="bTheme"><option value="light" ${S.text_theme !== 'dark' ? 'selected' : ''}>Claro (para imagens escuras)</option><option value="dark" ${S.text_theme === 'dark' ? 'selected' : ''}>Escuro (para imagens claras)</option></select></div></div>
+    </div>
+    <div class="fld"><label>Link ao clicar</label><input id="bLink" value="${esc(S.link_url)}" placeholder="Cole um endereço ou use os atalhos abaixo">
+      <div class="chips" id="bChips"><button type="button" data-l="/#catalogo">Catálogo</button><button type="button" data-l="whatsapp">WhatsApp da loja</button>${cats.filter(c => c.active).map(c => `<button type="button" data-l="/categoria/${esc(c.slug)}">${esc(c.name)}</button>`).join('')}<button type="button" data-l="">Sem link</button></div></div>
+    <div class="r3"><div class="fld"><label>Começa em</label><input type="datetime-local" id="bFrom" value="${bLocal(S.starts_at)}"><small>Vazio = já.</small></div>
+      <div class="fld"><label>Termina em</label><input type="datetime-local" id="bTo" value="${bLocal(S.ends_at)}"><small>Vazio = sem fim.</small></div>
+      <div class="fld"><label>Ordem</label><input type="number" id="bPos" value="${S.position}"><small>Menor aparece primeiro.</small></div></div>
+    <div class="chk"><label><input type="checkbox" id="bAct" ${S.active ? 'checked' : ''}> Banner ligado</label></div>
+    <p class="err" id="bErr" hidden></p>`,
+    `${isNew ? '' : '<button class="btn btn--red" id="bDel" style="margin-right:auto">Excluir</button>'}<button class="btn btn--line" data-x2>Cancelar</button><button class="btn btn--ink" id="bSave">Salvar</button>`, 'mdl--lg');
+  $('[data-x2]', box).onclick = closeModal;
+  const draw = () => {
+    $('#upD').innerHTML = S.image_url ? `<img src="${esc(bImg(S.image_url, 800))}" alt=""><button type="button" class="btn btn--line btn--sm" data-pick="D">Trocar imagem</button>` : '<button type="button" class="bup__empty" data-pick="D"><b>＋</b>Enviar imagem</button>';
+    $('#upM').innerHTML = S.mobile_url ? `<img src="${esc(bImg(S.mobile_url, 500))}" alt=""><span class="bup__row"><button type="button" class="btn btn--line btn--sm" data-pick="M">Trocar</button><button type="button" class="btn btn--red btn--sm" data-rm="M">Remover</button></span>` : '<button type="button" class="bup__empty" data-pick="M"><b>＋</b>Enviar (opcional)</button>';
+    $('#bTxt').style.display = $('#bShow').checked ? '' : 'none';
+  };
+  draw();
+  $('#bShow').onchange = draw;
+  box.addEventListener('click', e => {
+    const p = e.target.closest('[data-pick]'); if (p) return $('#f' + p.dataset.pick).click();
+    const r = e.target.closest('[data-rm]'); if (r) { S.mobile_url = ''; S.mobile_public_id = ''; draw(); }
+    const c = e.target.closest('#bChips [data-l]'); if (c) $('#bLink').value = c.dataset.l;
+  });
+  const up = (id, kind) => $(id).onchange = guard(async (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    if (f.size > 8 * 1024 * 1024) return toast('Imagem acima de 8 MB.', true);
+    const fd = new FormData(); fd.append('files', f); toast('Enviando imagem…');
+    const r = await api('/upload?folder=banners', { method: 'POST', body: fd }); const x = r.files[0];
+    if (kind === 'D') { S.image_url = x.url; S.image_public_id = x.public_id; } else { S.mobile_url = x.url; S.mobile_public_id = x.public_id; }
+    ev.target.value = ''; draw(); toast('Imagem enviada');
+  });
+  up('#fD', 'D'); up('#fM', 'M');
+  if (!isNew) $('#bDel').onclick = guard(async () => { if (!confirm('Excluir este banner?')) return; await api('/banners/' + b.id, { method: 'DELETE' }); closeModal(); toast('Banner excluído'); VIEWS.banners(); });
+  $('#bSave').onclick = async () => {
+    const er = $('#bErr'); er.hidden = true;
+    if (!S.image_url) { er.textContent = 'Envie a imagem do computador.'; er.hidden = false; return; }
+    if ($('#bFrom').value && $('#bTo').value && $('#bTo').value < $('#bFrom').value) { er.textContent = 'A data final precisa ser depois da inicial.'; er.hidden = false; return; }
+    try {
+      await api(isNew ? '/banners' : '/banners/' + b.id, { method: isNew ? 'POST' : 'PUT', body: { title: $('#bTitle').value, subtitle: $('#bSub').value, button_label: $('#bBtn').value, text_theme: $('#bTheme').value, show_text: $('#bShow').checked,
+        link_url: $('#bLink').value, image_url: S.image_url, image_public_id: S.image_public_id, mobile_url: S.mobile_url, mobile_public_id: S.mobile_public_id,
+        starts_at: $('#bFrom').value ? new Date($('#bFrom').value).toISOString() : '', ends_at: $('#bTo').value ? new Date($('#bTo').value).toISOString() : '', position: $('#bPos').value, active: $('#bAct').checked } });
+      closeModal(); toast('Banner salvo'); VIEWS.banners();
+    } catch (x) { er.textContent = x.message; er.hidden = false; }
+  };
 }
 
 /* =========================== AGENDA =========================== */
