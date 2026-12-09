@@ -58,6 +58,7 @@ async function boot() {
   const q = new URLSearchParams(location.search);
   if (q.get('ml')) { history.replaceState(null, '', '/admin/#/mercadolivre'); setTimeout(() => q.get('ml') === 'ok' ? toast('Mercado Livre conectado com sucesso!') : toast('Falha ao conectar: ' + (q.get('msg') || 'tente novamente'), true), 400); }
   route();
+  if (!tourSeen()) setTimeout(() => { if (!tourEl && TOKEN) startTour(); }, 1200);
 }
 async function route() {
   if (!TOKEN) return;
@@ -434,6 +435,76 @@ VIEWS.config = async () => {
   $('#sSave').onclick = guard(async () => { await api('/settings', { method: 'PUT', body: { name: $('#sName').value, tagline: $('#sTag').value, whatsapp: $('#sWa').value, phone: $('#sPhone').value, email: $('#sMail').value, instagram: $('#sInsta').value, address: $('#sAddr').value, hours: $('#sHours').value, origin_cep: $('#sCep').value, min_order: $('#sMin').value, pix_note: $('#sPix').value, about_title: $('#sAT').value, about: $('#sAbout').value } }); toast('Configurações salvas'); });
   $('#pSave').onclick = guard(async () => { await api('/password', { method: 'POST', body: { current: $('#pCur').value, next: $('#pNew').value } }); $('#pCur').value = $('#pNew').value = ''; toast('Senha alterada'); });
 };
+
+
+/* =========================== TOUR GUIADO =========================== */
+const TOUR_KEY = 'eb_tour_v1';
+const TOUR = [
+  { title: 'Bem-vinda ao painel! 👋', text: 'Em poucos passos você conhece onde ficam os pedidos, produtos, banners, frete e tudo o mais. Dá para sair quando quiser e rever depois em <b>Tour guiado</b>, no menu.' },
+  { route: 'painel', nav: 'painel', title: 'Painel', text: 'O resumo do dia: pedidos novos aguardando atendimento, vendas do período e os últimos pedidos. É a primeira tela quando você entra.' },
+  { route: 'pedidos', nav: 'pedidos', el: '#split', title: 'Pedidos', text: 'Quando o cliente finaliza no site, o pedido aparece aqui. À <b>esquerda</b> fica a lista (filtre por status); ao <b>clicar</b> em um pedido, os detalhes abrem ao lado: contato do cliente, produtos, entrega e total. Daqui você chama o cliente no WhatsApp e atualiza o andamento (novo → em atendimento → pago → enviado…).' },
+  { route: 'produtos', nav: 'produtos', el: '#barAct .btn', title: 'Produtos', text: 'Cadastre produtos com <b>fotos</b>, descrição, preço, preço promocional, categoria e estoque. Marque como <b>destaque</b> para aparecer primeiro e como <b>exige receita</b> quando necessário. Descrições bem escritas ajudam também a aparecer no Google.' },
+  { route: 'categorias', nav: 'categorias', el: '#barAct .btn', title: 'Categorias', text: 'São as categorias que aparecem ao lado do catálogo. Defina o nome e a <b>ordem</b>; categorias sem produtos ficam escondidas do cliente.' },
+  { route: 'banners', nav: 'banners', el: '#barAct .btn', title: 'Banners promocionais', text: 'Crie banners para campanhas: envie a imagem, escreva o texto (opcional), escolha para onde o clique leva e <b>agende</b> o início e o fim. Eles aparecem em um carrossel no topo do catálogo.' },
+  { route: 'mercadolivre', nav: 'mercadolivre', title: 'Mercado Livre', text: 'Conecte a conta do Mercado Livre e publique produtos direto daqui. Atenção: o Mercado Livre <b>não permite</b> medicamentos e manipulados — use para cosméticos, suplementos permitidos e outros itens liberados.' },
+  { route: 'frete', nav: 'frete', el: '#barAct .btn', title: 'Frete', text: 'Defina retirada na loja, entrega local e envio para outras regiões, por cidade, estado ou faixa de CEP. Você escolhe valor base, valor por kg, prazo e <b>frete grátis acima de</b> determinado valor.' },
+  { route: 'agenda', nav: 'agenda', el: '#barAct .btn', title: 'Agenda', text: 'Registre atendimentos, retiradas e entregas. A agenda pode ser <b>assinada</b> no Google Agenda, Apple ou Outlook para ver os compromissos no celular.' },
+  { route: 'config', nav: 'config', title: 'Configurações', text: 'Dados da loja (WhatsApp que recebe os pedidos, telefone, endereço, horário), texto do “Sobre” e a <b>troca de senha</b> do painel. Mantenha tudo atualizado: o site usa essas informações.' },
+  { sel: '.nav__foot a', title: 'Ver catálogo', text: 'Abre o site como o cliente vê, em outra aba. Depois de mudar algo, vale conferir por lá.' },
+  { title: 'Pronto! ✨', text: 'Comece cadastrando categorias e produtos, depois ajuste o frete e as informações da loja. Se esquecer algo, o <b>Tour guiado</b> fica sempre no menu.' }
+];
+const tourSeen = () => { try { return !!localStorage.getItem(TOUR_KEY); } catch (e) { return true; } };
+const tourDone = () => { try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {} };
+let tourEl = null, tourI = 0, tourRun = 0;
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+async function waitFor(sel, ms = 2200) { const t = Date.now(); while (Date.now() - t < ms) { const e = $(sel); if (e && e.offsetParent !== null) return e; await sleep(100); } return null; }
+
+function tourEnd(done) {
+  tourRun++; if (tourEl) { tourEl.remove(); tourEl = null; } document.removeEventListener('keydown', tourKey, true); removeEventListener('resize', tourPlace);
+  $('#nav').classList.remove('on'); $('#scrim').hidden = true; if (done) tourDone();
+}
+function tourKey(e) { if (!tourEl) return; if (e.key === 'Escape') { e.stopPropagation(); tourEnd(true); } else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); tourGo(tourI + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); tourGo(tourI - 1); } }
+function startTour() {
+  closeModal(); if (tourEl) tourEnd(false);
+  tourEl = document.createElement('div'); tourEl.className = 'tour'; tourEl.setAttribute('role', 'dialog'); tourEl.setAttribute('aria-label', 'Tour guiado');
+  tourEl.innerHTML = '<div class="tour__hole"></div><div class="tour__card"><button class="tour__x" aria-label="Fechar tour">✕</button><small class="tour__n"></small><h4 class="tour__t"></h4><p class="tour__p"></p><div class="tour__dots"></div><div class="tour__a"><button class="btn btn--line btn--sm" data-skip>Pular tour</button><span style="flex:1"></span><button class="btn btn--line btn--sm" data-prev>Voltar</button><button class="btn btn--gold btn--sm" data-next>Próximo</button></div></div>';
+  document.body.appendChild(tourEl);
+  tourEl.addEventListener('click', e => { if (e.target.closest('[data-next]')) tourGo(tourI + 1); else if (e.target.closest('[data-prev]')) tourGo(tourI - 1); else if (e.target.closest('[data-skip],.tour__x')) tourEnd(true); });
+  document.addEventListener('keydown', tourKey, true); addEventListener('resize', tourPlace);
+  tourGo(0);
+}
+async function tourGo(i) {
+  if (!tourEl) return; if (i < 0) i = 0; if (i >= TOUR.length) return tourEnd(true);
+  tourI = i; const my = ++tourRun, s = TOUR[i];
+  tourEl.classList.add('tour--busy');
+  if (s.route) { const want = '#/' + s.route; if (location.hash !== want) { location.hash = want; await sleep(120); } await waitFor('#pageTitle'); await sleep(250); if (my !== tourRun) return; }
+  const mobile = getComputedStyle($('#burger')).display !== 'none', sel = s.sel || (s.nav ? `#navLinks a[href="#/${s.nav}"]` : null);
+  let target = s.el ? await waitFor(s.el, 1800) : null; if (my !== tourRun) return;
+  const useNav = !target && !!sel;   // sem elemento da página: destaca o item do menu
+  if (mobile) { $('#nav').classList.toggle('on', useNav); $('#scrim').hidden = !useNav; if (useNav) await sleep(320); }
+  if (useNav) target = $(sel);
+  if (my !== tourRun) return;
+  tourEl._target = target || null;
+  $('.tour__n', tourEl).textContent = `Passo ${i + 1} de ${TOUR.length}`; $('.tour__t', tourEl).innerHTML = s.title; $('.tour__p', tourEl).innerHTML = s.text;
+  $('.tour__dots', tourEl).innerHTML = TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
+  $('[data-prev]', tourEl).hidden = i === 0; $('[data-next]', tourEl).textContent = i === TOUR.length - 1 ? 'Concluir' : (i === 0 ? 'Começar' : 'Próximo');
+  if (target && !useNav) target.scrollIntoView({ block: 'center', behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
+  tourEl.classList.remove('tour--busy'); tourPlace(); $('[data-next]', tourEl).focus({ preventScroll: true });
+}
+function tourPlace() {
+  if (!tourEl) return; const hole = $('.tour__hole', tourEl), card = $('.tour__card', tourEl), t = tourEl._target, vw = innerWidth, vh = innerHeight, m = 12;
+  card.style.maxWidth = Math.min(380, vw - 2 * m) + 'px';
+  if (!t) { tourEl.classList.add('tour--center'); hole.style.cssText = ''; card.style.left = Math.max(m, (vw - card.offsetWidth) / 2) + 'px'; card.style.top = Math.max(m, (vh - card.offsetHeight) / 2) + 'px'; return; }
+  tourEl.classList.remove('tour--center');
+  const r = t.getBoundingClientRect(), pad = 6; hole.style.cssText = `left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + 2 * pad}px;height:${r.height + 2 * pad}px`;
+  const cw = card.offsetWidth, ch = card.offsetHeight; let x, y;
+  if (r.right + 16 + cw <= vw - m && r.height < vh * .8 && r.left < vw * .45) { x = r.right + 16 + pad; y = r.top + r.height / 2 - ch / 2; }          // à direita (menu)
+  else if (vh - r.bottom - pad >= ch + 16) { x = r.left; y = r.bottom + pad + 14; }                                                                 // embaixo
+  else if (r.top - pad >= ch + 16) { x = r.left; y = r.top - pad - 14 - ch; }                                                                       // em cima
+  else { x = (vw - cw) / 2; y = vh - ch - m; }
+  card.style.left = Math.min(Math.max(m, x), vw - cw - m) + 'px'; card.style.top = Math.min(Math.max(m, y), vh - ch - m) + 'px';
+}
+$('#tourBtn').onclick = () => { $('#nav').classList.remove('on'); $('#scrim').hidden = true; startTour(); };
 
 /* ---------- start ---------- */
 if (TOKEN) boot(); else { $('#login').hidden = false; }

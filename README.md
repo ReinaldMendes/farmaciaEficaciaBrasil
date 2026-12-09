@@ -91,3 +91,6 @@ link (catálogo, categoria, WhatsApp da loja ou qualquer endereço), período (c
 Os banners no ar aparecem em um carrossel abaixo da faixa inicial do site (automático quando há 2 ou mais; setas, pontos e deslizar no celular).
 Cada banner conta os cliques. Imagens vão para o Cloudinary (pasta `eficacia/banners`) ou para `/uploads` se o Cloudinary não estiver configurado.
 API: `GET /api/public/banners` (público) e `/api/admin/banners` (CRUD, exige login).
+
+## Tour guiado do painel
+Na primeira entrada no painel abre sozinho um tour de 12 passos (Painel, Pedidos, Produtos, Categorias, Banners, Mercado Livre, Frete, Agenda, Configurações, Ver catálogo). Setas do teclado navegam, Esc fecha. Fica salvo no navegador (`eb_tour_v1`) para não reaparecer; o botão **✨ Tour guiado** no menu lateral reabre quando quiser. Para editar os textos, veja a lista `TOUR` em `frontend/admin/admin.js`.
