@@ -88,6 +88,15 @@ ${ld.map(jsonLd).join('\n')}
 <footer class="foot"><div class="foot__in">
   <img src="/assets/logo.png" alt="${SITE}" width="190" loading="lazy">
   <p>Rua Dr. Francisco Búrzio, 687 – lojas 02 a 04 – Ponta Grossa/PR · (42) 3028-2800</p>
+  <section class="brands" aria-labelledby="brandsT">
+    <h2 id="brandsT">Conheça também nossas marcas</h2>
+    <ul>
+      <li><a href="https://wa.me/5542988114145?text=Ol%C3%A1%21%20Vim%20pelo%20site%20e%20gostaria%20de%20falar%20sobre%20a%20Efic%C3%A1cia%20Brasil%20Qu%C3%ADmica%20%28distribuidora%29." target="_blank" rel="noopener" aria-label="Eficácia Brasil Química — Distribuidora — falar no WhatsApp"><img src="/assets/marca-quimica.png" alt="Eficácia Brasil Química — Distribuidora" width="520" height="137" loading="lazy"></a></li>
+      <li><a href="https://wa.me/5542988114145?text=Ol%C3%A1%21%20Vim%20pelo%20site%20e%20gostaria%20de%20falar%20sobre%20a%20Efic%C3%A1cia%20Brasil%20Pet%20%28manipula%C3%A7%C3%A3o%20veterin%C3%A1ria%29." target="_blank" rel="noopener" aria-label="Eficácia Brasil Pet — Farmácia de manipulação veterinária — falar no WhatsApp"><img src="/assets/marca-pet.png" alt="Eficácia Brasil Pet — Farmácia de manipulação veterinária" width="520" height="88" loading="lazy"></a></li>
+      <li><a href="https://wa.me/5542988114145?text=Ol%C3%A1%21%20Vim%20pelo%20site%20e%20gostaria%20de%20saber%20sobre%20os%20cursos%20e%20eventos%20da%20Efic%C3%A1cia%20Brasil." target="_blank" rel="noopener" aria-label="Eficácia Brasil — Cursos e eventos — falar no WhatsApp"><img src="/assets/marca-cursos.png" alt="Eficácia Brasil — Cursos e eventos" width="520" height="103" loading="lazy"></a></li>
+    </ul>
+    <p>Toque em uma marca para falar com a gente no WhatsApp.</p>
+  </section>
   <p class="foot__legal">Medicamentos manipulados são produzidos mediante prescrição. Imagens ilustrativas. Todo medicamento deve ser usado com orientação de profissional habilitado.</p>
   <p class="foot__copy">© ${new Date().getFullYear()} ${SITE}</p>
   <a class="foot__made" href="https://wa.me/5542991562593?text=Ol%C3%A1!%20Vi%20o%20site%20da%20Farm%C3%A1cia%20Efic%C3%A1cia%20Brasil%20e%20gostaria%20de%20falar%20com%20a%20RM%20Gest%C3%A3o." target="_blank" rel="noopener" aria-label="Criado por RM Gestão — falar no WhatsApp"><span>Criado por</span><img src="/assets/rm-gestao.png" alt="RM Gestão" width="44" height="44" loading="lazy"><b>RM Gestão</b></a>
