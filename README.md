@@ -67,3 +67,19 @@ Compromissos (atendimento, consulta, retirada, entrega, manipulação) em calend
 - Login com JWT (12 h), senha com bcrypt, limite de tentativas, validação e recálculo de preços/frete no servidor, uploads restritos a imagem/PDF.
 - Sem `CLOUDINARY_*`, as fotos ficam no disco do servidor (só para testes — no Railway o disco é temporário).
 - Conteúdo regulatório: o catálogo avisa que manipulados dependem de prescrição; revise textos e promoções com o responsável técnico (ANVISA/CFF).
+
+## SEO
+
+O backend gera, já com HTML pronto (rastreável pelo Google):
+
+- `/produto/<slug>` — página de cada produto (título, descrição, canonical, JSON-LD `Product`/`Breadcrumb`, produtos relacionados);
+- `/categoria/<slug>` — página de cada categoria (JSON-LD `CollectionPage`/`ItemList`);
+- `/sitemap.xml` (com imagens) e `/robots.txt` (bloqueia `/admin` e `/api`);
+- home com `canonical`, `WebSite` (busca) e `Pharmacy` completos, mais links para categorias e destaques no rodapé.
+
+Requisitos: defina `PUBLIC_URL=https://www.seudominio.com.br` no Railway (as URLs do sitemap/canonical usam essa variável)
+e sirva o site pelo Railway (opção A). Na opção B (Vercel), adicione em `frontend/vercel.json` rewrites de `/produto/*`,
+`/categoria/*`, `/sitemap.xml` e `/robots.txt` para a URL do Railway.
+
+Depois do deploy: Google Search Console → adicionar o domínio → enviar `https://seudominio/sitemap.xml`.
+Preencha a descrição e as fotos de cada produto no painel: páginas sem texto rendem pouco no Google.

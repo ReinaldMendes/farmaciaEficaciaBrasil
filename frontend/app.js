@@ -65,7 +65,7 @@ function cardHTML(p, i) {
     </div>
     <div class="card__b">
       <span class="card__cat">${esc(p.category_name || '')}</span>
-      <h3 class="card__n">${esc(p.name)}</h3>
+      <h3 class="card__n"><a class="card__a" href="/produto/${esc(p.slug)}">${esc(p.name)}</a></h3>
       <p class="card__d">${esc(p.short_desc || '')}</p>
       <div class="card__f">
         <div class="price">${p.price_on_request ? '<b class="q">Sob consulta</b>' : (sale ? `<s>${brl(price)}</s><b>${brl(promo)}</b>` : `<b>${brl(price)}</b>`)}</div>
@@ -119,6 +119,7 @@ let qT; $('#q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeo
 $('#sort').addEventListener('change', e => { F.sort = e.target.value; applyFilters(false); });
 
 $('#grid').addEventListener('click', e => {
+  if (e.target.closest('a.card__a')) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); }
   const add = e.target.closest('[data-add]');
   if (add) { e.stopPropagation(); addToCart(cache.get(+add.dataset.add), 1); return; }
   const c = e.target.closest('.card[data-id]'); if (c) openProduct(+c.dataset.id);

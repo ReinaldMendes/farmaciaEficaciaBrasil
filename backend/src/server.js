@@ -60,6 +60,9 @@ app.get('/api/agenda/feed/:token.ics', async (req, res) => {
   res.type('text/calendar; charset=utf-8').send(out.join('\r\n'));
 });
 
+// SEO: páginas de produto/categoria, sitemap, robots e home (antes do estático)
+app.use(require('./routes/seo'));
+
 // front-end estático (opcional: serve tudo num único serviço)
 const FRONT = path.join(__dirname, '..', '..', 'frontend');
 if (fs.existsSync(FRONT)) {
