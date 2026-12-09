@@ -314,3 +314,10 @@ em{font-style:italic}
   .row2{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.foot__made{display:inline-flex;align-items:center;gap:10px;margin-top:14px;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.65);text-decoration:none;opacity:.9;transition:opacity .2s;color:#fff}
+.foot__made span{color:rgba(255,255,255,.65)}
+.foot__made img{display:block;filter:none}
+.foot__made:hover{opacity:1}
+
+.foot__made b{font-size:.95rem;letter-spacing:0;text-transform:none;color:#fff;font-weight:800}
