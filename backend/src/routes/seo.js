@@ -81,7 +81,7 @@ ${ld.map(jsonLd).join('\n')}
 </head>
 <body class="seo">
 <header class="top is-stuck"><div class="top__in">
-  <a class="brand" href="/" aria-label="${SITE} — início"><img src="/assets/emblem.png" alt="" width="44" height="44"><span class="brand__txt"><b><i>Eficácia</i> <em>Brasil</em></b><small>Farmácia de manipulação</small></span></a>
+  <a class="brand" href="/" aria-label="${SITE} — início"><img class="brand__logo" src="/assets/logo-eficacia-sm.png" alt="Eficácia Brasil — Farmácia de manipulação" width="130" height="66"></a>
   <nav class="nav" aria-label="Principal"><a href="/#catalogo">Catálogo</a><a href="/#como">Como pedir</a><a href="/#sobre">Sobre</a><a href="/#contato">Contato</a></nav>
 </div></header>
 <main class="seo__main">${body}</main>

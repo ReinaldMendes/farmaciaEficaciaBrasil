@@ -373,3 +373,8 @@ em{font-style:italic}
   .promo__nav{display:none}.promo__dots{bottom:10px}
 }
 @media(prefers-reduced-motion:reduce){.promo__track{scroll-behavior:auto}}
+
+/* logo real da cliente no cabeçalho */
+.brand .brand__logo{width:auto;height:62px;max-width:none;object-fit:contain;filter:none}
+@media(max-width:700px){.brand .brand__logo{height:50px}}
+.about__logo img{display:block;width:100%;height:auto}
