@@ -22,7 +22,12 @@ function cdnImg(u, w) {
   if (/res\.cloudinary\.com/.test(u) && u.includes('/upload/') && !/\/upload\/[a-z_]+,/.test(u)) return u.replace('/upload/', `/upload/f_auto,q_auto,c_fill,ar_1:1,w_${w}/`);
   return u;
 }
-const firstImg = (p, base, w = 900) => { const i = (p.images || [])[0]; return i && i.url ? abs(base, cdnImg(i.url, w)) : abs(base, '/assets/og.jpg'); };
+// imagem de compartilhamento: JPG 1200x630 (WhatsApp/Facebook não leem WEBP de forma confiável) — só dá para converter quando a foto está no Cloudinary
+function ogImg(u) {
+  if (/res\.cloudinary\.com/.test(u) && u.includes('/upload/') && !/\/upload\/[a-z_]+,/.test(u)) return u.replace('/upload/', '/upload/f_jpg,q_85,c_pad,b_white,w_1200,h_630/');
+  return u;
+}
+const firstImg = (p, base, w = 900) => { const i = (p.images || [])[0]; return i && i.url ? abs(base, cdnImg(i.url, w)) : abs(base, '/assets/og-eficacia.jpg'); };
 
 const priceOf = (p) => (p.promo_price != null && Number(p.promo_price) < Number(p.price)) ? Number(p.promo_price) : Number(p.price);
 const hasPrice = (p) => !p.price_on_request && Number(p.price) > 0;
@@ -37,7 +42,7 @@ function pharmacyLd(store, base) {
   return {
     '@context': 'https://schema.org', '@type': 'Pharmacy', '@id': base + '/#farmacia', name: store.name || SITE, url: base + '/',
     description: 'Farmácia de manipulação em Ponta Grossa desde 2002: fórmulas personalizadas humanas e veterinárias, homeopatia, fitoterápicos, florais, aromaterapia, suplementação e dermocosméticos.',
-    telephone: '+55' + onlyDigits(store.phone), email: store.email, image: abs(base, '/assets/og.jpg'), logo: abs(base, '/assets/logo.png'),
+    telephone: '+55' + onlyDigits(store.phone), email: store.email, image: abs(base, '/assets/og-eficacia.jpg'), logo: abs(base, '/assets/logo.png'),
     address: { '@type': 'PostalAddress', streetAddress: 'Rua Dr. Francisco Búrzio, 687, lojas 02 a 04', addressLocality: 'Ponta Grossa', addressRegion: 'PR', addressCountry: 'BR' },
     areaServed: [{ '@type': 'City', name: 'Ponta Grossa' }, { '@type': 'Country', name: 'Brasil' }],
     openingHoursSpecification: [
@@ -70,6 +75,10 @@ function shell({ base, title, desc, canonical, image, type = 'website', ld = [],
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(canonical)}">
 <meta property="og:image" content="${esc(image)}">
+<meta property="og:image:alt" content="${esc(title)}">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${esc(image)}">
 <meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -125,7 +134,7 @@ router.get('/produto/:slug', wrap(async (req, res) => {
   const { rows } = await q(`SELECT ${PCOLS} FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.active AND p.slug=$1`, [req.params.slug]);
   const p = rows[0];
   if (!p) {
-    res.status(404).set('Cache-Control', 'no-cache').type('html').send(shell({ base, title: 'Produto não encontrado — ' + SITE, desc: 'Este produto não está mais disponível.', canonical: base + '/', image: abs(base, '/assets/og.jpg'), noindex: true,
+    res.status(404).set('Cache-Control', 'no-cache').type('html').send(shell({ base, title: 'Produto não encontrado — ' + SITE, desc: 'Este produto não está mais disponível.', canonical: base + '/', image: abs(base, '/assets/og-eficacia.jpg'), noindex: true,
       body: `<section class="seo__wrap"><h1>Produto não encontrado</h1><p>Este item não está mais disponível. <a href="/#catalogo">Veja o catálogo completo</a>.</p></section>` }));
     return;
   }
@@ -138,7 +147,7 @@ router.get('/produto/:slug', wrap(async (req, res) => {
   const out = p.stock != null && p.stock <= 0;
   const ld = [pharmacyLd(store, base), crumbLd(base, [{ name: 'Início', url: '/' }, ...(cat ? [{ name: cat, url: '/categoria/' + p.category_slug }] : []), { name: p.name }])];
   const product = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: clip(p.description || p.short_desc || desc, 500), url,
-    image: imgs.length ? imgs.slice(0, 5).map(i => abs(base, cdnImg(i.url, 900))) : [abs(base, '/assets/og.jpg')], ...(p.sku ? { sku: p.sku } : {}), ...(p.brand ? { brand: { '@type': 'Brand', name: p.brand } } : {}), ...(cat ? { category: cat } : {}) };
+    image: imgs.length ? imgs.slice(0, 5).map(i => abs(base, cdnImg(i.url, 900))) : [abs(base, '/assets/og-eficacia.jpg')], ...(p.sku ? { sku: p.sku } : {}), ...(p.brand ? { brand: { '@type': 'Brand', name: p.brand } } : {}), ...(cat ? { category: cat } : {}) };
   if (hasPrice(p)) product.offers = { '@type': 'Offer', url, priceCurrency: 'BRL', price: priceOf(p).toFixed(2), availability: out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition',
     seller: { '@type': 'Organization', name: SITE } };
   ld.push(product);
@@ -166,14 +175,14 @@ router.get('/produto/:slug', wrap(async (req, res) => {
     </div>
     ${related.length ? `<section class="pdp__rel"><h2>Veja também${cat ? ' em ' + esc(cat) : ''}</h2><div class="sgrid">${related.map(r => miniCard(r, base)).join('')}</div></section>` : ''}
   </article>`;
-  res.set('Cache-Control', 'public, max-age=300').type('html').send(shell({ base, title, desc, canonical: url, image: firstImg(p, base), type: 'product', ld, body }));
+  res.set('Cache-Control', 'public, max-age=300').type('html').send(shell({ base, title, desc, canonical: url, image: ((i) => i && i.url ? abs(base, ogImg(i.url)) : abs(base, '/assets/og-eficacia.jpg'))((p.images || [])[0]), type: 'product', ld, body }));
 }));
 
 // ---------------- /categoria/:slug ----------------
 router.get('/categoria/:slug', wrap(async (req, res) => {
   const base = baseUrl(req); const store = await loadStore();
   const c = (await q('SELECT id,name,slug FROM categories WHERE active AND slug=$1', [req.params.slug])).rows[0];
-  if (!c) return res.status(404).set('Cache-Control', 'no-cache').type('html').send(shell({ base, title: 'Categoria não encontrada — ' + SITE, desc: 'Categoria indisponível.', canonical: base + '/', image: abs(base, '/assets/og.jpg'), noindex: true,
+  if (!c) return res.status(404).set('Cache-Control', 'no-cache').type('html').send(shell({ base, title: 'Categoria não encontrada — ' + SITE, desc: 'Categoria indisponível.', canonical: base + '/', image: abs(base, '/assets/og-eficacia.jpg'), noindex: true,
     body: `<section class="seo__wrap"><h1>Categoria não encontrada</h1><p><a href="/#catalogo">Veja o catálogo completo</a>.</p></section>` }));
   const items = (await q(`SELECT ${PCOLS} FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.active AND c.id=$1 ORDER BY p.featured DESC, p.created_at DESC LIMIT 200`, [c.id])).rows;
   const cats = (await q('SELECT name,slug FROM categories WHERE active ORDER BY position,name')).rows;
@@ -190,7 +199,7 @@ router.get('/categoria/:slug', wrap(async (req, res) => {
     <nav class="catnav" aria-label="Categorias">${cats.map(k => `<a href="/categoria/${esc(k.slug)}"${k.slug === c.slug ? ' aria-current="true"' : ''}>${esc(k.name)}</a>`).join('')}</nav>
     ${items.length ? `<div class="sgrid">${items.map(p => miniCard(p, base)).join('')}</div>` : '<p>Em breve, novos produtos nesta categoria. <a href="/#catalogo">Ver catálogo completo</a>.</p>'}
   </section>`;
-  res.set('Cache-Control', 'public, max-age=300').type('html').send(shell({ base, title, desc, canonical: url, image: abs(base, '/assets/og.jpg'), ld, body }));
+  res.set('Cache-Control', 'public, max-age=300').type('html').send(shell({ base, title, desc, canonical: url, image: abs(base, '/assets/og-eficacia.jpg'), ld, body }));
 }));
 
 // ---------------- robots.txt e sitemap.xml ----------------
@@ -236,7 +245,7 @@ router.get(['/', '/index.html'], wrap(async (req, res, next) => {
     ${feat.length ? `<h2>Produtos em destaque</h2><ul>${feat.map(p => `<li><a href="/produto/${esc(p.slug)}">${esc(p.name)}</a></li>`).join('')}</ul>` : ''}</nav>\n`;
   let html = homeTpl
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, jsonLd(pharmacyLd(store, base)))
-    .replace('content="/assets/og.jpg"', `content="${abs(base, '/assets/og.jpg')}"`)
+    .replace(/content="\/assets\/og-eficacia\.jpg"/g, `content="${abs(base, '/assets/og-eficacia.jpg')}"`)
     .replace('</head>', head + '</head>')
     .replace('<a class="foot__made"', nav + '<a class="foot__made"');
   html = applyTexts(html, await getSetting('texts', {}));

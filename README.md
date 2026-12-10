@@ -100,3 +100,6 @@ No painel, o botão **✏️ Editar textos no site** (menu lateral) abre o site 
 - Textos editáveis = elementos com `data-edit="chave"` em `frontend/index.html` (adicione o atributo para liberar outro texto).
 - Guardados em `settings.texts` (rotas `PUT /api/admin/texts`, entregues em `GET /api/public/config`); o servidor já injeta no HTML da home (bom para o Google). "Sobre nós" (título e texto) grava nos mesmos campos da tela Configurações.
 - Nomes, descrições e preços de **produtos** continuam sendo editados em Produtos.
+
+## Miniatura ao compartilhar o link
+Home e categorias usam `frontend/assets/og-eficacia.jpg` (1200x630, logo oficial); páginas de produto usam a foto do produto (JPG 1200x630 quando a foto está no Cloudinary — rode `npm run rehost:images`). Defina `PUBLIC_URL` no Railway (endereço final com https). Se o WhatsApp mostrar a miniatura antiga, limpe o cache em https://developers.facebook.com/tools/debug/ (Depurador de Compartilhamento) informando o link.
