@@ -48,8 +48,8 @@
 
   async function start() {
     // confere o token antes de ligar o modo de edição
-    try { const r = await fetch(API_BASE + '/api/admin/settings', { headers: { Authorization: 'Bearer ' + TK() } }); if (!r.ok) throw 0; }
-    catch (e) { try { sessionStorage.removeItem('eb_edit'); } catch (x) {} return; }
+    try { const r = await fetch(API_BASE + '/api/admin/settings', { headers: { Authorization: 'Bearer ' + TK() }, cache: 'no-store' }); if (!r.ok) throw 0; }
+    catch (e) { try { sessionStorage.removeItem('eb_edit'); } catch (x) {} say('Não foi possível abrir a edição: entre de novo no painel e clique em “Editar textos no site”.', true); document.getElementById('edToast').style.cssText = 'bottom:20px;max-width:90vw;text-align:center;border-radius:14px'; return; }
     try {   // textos originais (sem edições) para o botão "restaurar"
       const t = await (await fetch('/index.html?orig=1')).text(), d = new DOMParser().parseFromString(t, 'text/html');
       $$('[data-edit]', d).forEach(e => { if (!KEYS_CFG.has(e.dataset.edit)) defs[e.dataset.edit] = rawOf(e); });
