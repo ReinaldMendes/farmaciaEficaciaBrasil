@@ -1,3 +1,11 @@
+/* modo de edição de textos: o painel abre o site com #editar=TOKEN */
+(function () {
+  try {
+    const m = location.hash.match(/^#editar=([\w.\-]+)$/);
+    if (m) { sessionStorage.setItem('eb_edit', m[1]); history.replaceState(null, '', location.pathname + location.search); }
+    if (sessionStorage.getItem('eb_edit')) { const s = document.createElement('script'); s.src = '/editor.js'; s.defer = true; document.head.appendChild(s); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/editor.css'; document.head.appendChild(l); }
+  } catch (e) {}
+})();
 /* Farmácia Eficácia Brasil — catálogo (vanilla JS, sem build) */
 (() => {
 'use strict';
@@ -32,11 +40,23 @@ let cfg = { whatsapp: '5542988114145' };
 const waUrl = (text) => `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(text || '')}`;
 function bindWa() { $$('[data-wa]').forEach(a => { a.href = waUrl(a.dataset.wa); a.target = '_blank'; a.rel = 'noopener'; }); }
 
+/* textos do site editáveis (edição direta pelo admin: veja editor.js). Sintaxe: *destaque* e quebra de linha */
+const renderTxt = (v) => esc(v).replace(/\n/g, '<br>').replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+const rawTxt = (el) => el.innerHTML.replace(/<br\s*\/?>/gi, '\n').replace(/<em>([\s\S]*?)<\/em>/gi, '*$1*').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/\s+\n\s*/g, '\n').replace(/[ \t]+/g, ' ').trim();
+function applyTexts(t) {
+  $$('[data-edit]').forEach(el => {
+    const k = el.dataset.edit; if (k === 'about.title' || k === 'about.body') return;
+    if (el.dataset.def === undefined) el.dataset.def = rawTxt(el);
+    if (t && t[k]) el.innerHTML = renderTxt(t[k]);
+  });
+}
 async function loadConfig() {
   try { cfg = await api('/config'); } catch (e) { /* usa padrão */ }
   bindWa();
   if (cfg.about_title) $('#aboutTitle').textContent = cfg.about_title;
   $('#aboutBody').innerHTML = String(cfg.about || '').split(/\n{2,}/).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('');
+  $('#aboutBody').dataset.raw = String(cfg.about || ''); $('#aboutTitle').dataset.raw = String(cfg.about_title || $('#aboutTitle').textContent);
+  applyTexts(cfg.texts);
   const li = [];
   if (cfg.address) li.push(`<li><small>Endereço</small><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cfg.address)}">${esc(cfg.address)}</a></li>`);
   const wd = String(cfg.whatsapp || '').replace(/^55/, '');

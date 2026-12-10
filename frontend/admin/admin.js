@@ -450,6 +450,7 @@ const TOUR = [
   { route: 'frete', nav: 'frete', el: '#barAct .btn', title: 'Frete', text: 'Defina retirada na loja, entrega local e envio para outras regiões, por cidade, estado ou faixa de CEP. Você escolhe valor base, valor por kg, prazo e <b>frete grátis acima de</b> determinado valor.' },
   { route: 'agenda', nav: 'agenda', el: '#barAct .btn', title: 'Agenda', text: 'Registre atendimentos, retiradas e entregas. A agenda pode ser <b>assinada</b> no Google Agenda, Apple ou Outlook para ver os compromissos no celular.' },
   { route: 'config', nav: 'config', title: 'Configurações', text: 'Dados da loja (WhatsApp que recebe os pedidos, telefone, endereço, horário), texto do “Sobre” e a <b>troca de senha</b> do painel. Mantenha tudo atualizado: o site usa essas informações.' },
+  { sel: '#editBtn', title: 'Editar textos no site', text: 'Abre o site em <b>modo de edição</b>: clique em qualquer texto com contorno dourado (título, apresentação, “Como pedir”, “Sobre nós”, contato…), altere e clique fora — salva sozinho. Use *asteriscos* para destacar uma palavra em dourado. Para voltar ao texto original, use <b>Restaurar original</b>.' },
   { sel: '.nav__foot a', title: 'Ver catálogo', text: 'Abre o site como o cliente vê, em outra aba. Depois de mudar algo, vale conferir por lá.' },
   { title: 'Pronto! ✨', text: 'Comece cadastrando categorias e produtos, depois ajuste o frete e as informações da loja. Se esquecer algo, o <b>Tour guiado</b> fica sempre no menu.' }
 ];
@@ -504,6 +505,7 @@ function tourPlace() {
   else { x = (vw - cw) / 2; y = vh - ch - m; }
   card.style.left = Math.min(Math.max(m, x), vw - cw - m) + 'px'; card.style.top = Math.min(Math.max(m, y), vh - ch - m) + 'px';
 }
+$('#editBtn').onclick = () => { window.open('/#editar=' + encodeURIComponent(TOKEN || ''), '_blank'); };
 $('#tourBtn').onclick = () => { $('#nav').classList.remove('on'); $('#scrim').hidden = true; startTour(); };
 
 /* ---------- start ---------- */

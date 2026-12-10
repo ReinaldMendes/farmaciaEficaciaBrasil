@@ -214,8 +214,18 @@ router.get('/sitemap.xml', wrap(async (req, res) => {
 
 // ---------------- home com canonical, JSON-LD e links rastreáveis ----------------
 let homeTpl = null;
+const renderTxt = (v) => esc(v).replace(/\n/g, '<br>').replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+function applyTexts(html, texts) {   // textos editados no site já vão no HTML (bom para o Google e sem "pisca")
+  for (const [k, v] of Object.entries(texts || {})) {
+    if (!/^[a-z0-9._-]{1,60}$/.test(k) || k === 'about.title' || k === 'about.body') continue;
+    const re = new RegExp(`(<([a-z0-9]+)[^>]*data-edit="${k.replace(/\./g, '\\.')}"[^>]*>)[\\s\\S]*?(</\\2>)`);
+    html = html.replace(re, (m, a, t, c) => a + renderTxt(String(v)) + c);
+  }
+  return html;
+}
 router.get(['/', '/index.html'], wrap(async (req, res, next) => {
   if (!homeTpl) { try { homeTpl = fs.readFileSync(path.join(FRONT, 'index.html'), 'utf8'); } catch (e) { return next(); } }
+  if (req.query.orig === '1') return res.set('Cache-Control', 'no-store').type('html').send(homeTpl);   // texto original (para "restaurar" no editor)
   const base = baseUrl(req); const store = await loadStore();
   const cats = (await q(`SELECT c.name,c.slug FROM categories c WHERE c.active AND EXISTS (SELECT 1 FROM products p WHERE p.category_id=c.id AND p.active) ORDER BY c.position,c.name`)).rows;
   const feat = (await q('SELECT name,slug FROM products WHERE active ORDER BY featured DESC, created_at DESC LIMIT 16')).rows;
@@ -229,6 +239,7 @@ router.get(['/', '/index.html'], wrap(async (req, res, next) => {
     .replace('content="/assets/og.jpg"', `content="${abs(base, '/assets/og.jpg')}"`)
     .replace('</head>', head + '</head>')
     .replace('<a class="foot__made"', nav + '<a class="foot__made"');
+  html = applyTexts(html, await getSetting('texts', {}));
   res.set('Cache-Control', 'no-cache').type('html').send(html);
 }));
 

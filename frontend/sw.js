@@ -1,4 +1,4 @@
-const V = 'eb-v2';
+const V = 'eb-v3';
 const SHELL = ['/', '/style.css', '/app.js', '/swoosh.js', '/config.js', '/assets/logo.png', '/assets/emblem.png', '/assets/logo-eficacia-sm.png', '/assets/logo-eficacia.png', '/assets/rm-gestao.png', '/manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

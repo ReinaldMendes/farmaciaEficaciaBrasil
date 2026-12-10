@@ -1,0 +1,22 @@
+/* modo de edição de textos (só para o admin) */
+body.ed-mode{padding-bottom:78px}
+.ed-mode [data-edit]{cursor:text;outline:1.5px dashed rgba(235,169,26,.75);outline-offset:3px;border-radius:4px;transition:outline-color .15s,background .15s}
+.ed-mode [data-edit]:hover{outline-color:#eba91a;outline-style:solid;background:rgba(235,169,26,.14)}
+.ed-mode [data-edit].ed-editing{outline:2px solid #eba91a;background:rgba(255,255,255,.14);white-space:pre-wrap;cursor:text;caret-color:#eba91a}
+.ed-mode .about [data-edit].ed-editing,.ed-mode .catalog [data-edit].ed-editing,.ed-mode .contact [data-edit].ed-editing{background:rgba(235,169,26,.12)}
+#edBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9500;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 20px);padding:10px 16px;background:#06303a;color:#fff;border:1px solid rgba(235,169,26,.6);border-radius:16px;box-shadow:0 20px 50px -12px rgba(0,0,0,.6);font:600 .84rem/1.3 system-ui,sans-serif}
+#edBar b{color:#eba91a;white-space:nowrap}#edBar span{opacity:.85;font-weight:500}
+#edBar a,#edBar button{color:#06303a;background:#eba91a;border-radius:999px;padding:7px 13px;font:700 .8rem system-ui,sans-serif;text-decoration:none;white-space:nowrap;border:0;cursor:pointer}
+#edBar a{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4)}
+#edMini{position:fixed;z-index:9600;display:flex;align-items:center;gap:8px;background:#06303a;color:#fff;padding:7px 8px 7px 12px;border-radius:12px;box-shadow:0 14px 34px -10px rgba(0,0,0,.6);font:500 .75rem system-ui,sans-serif}
+#edMini[hidden]{display:none}
+#edMini small{opacity:.8;max-width:210px}
+#edMini button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:8px;padding:6px 10px;font:700 .75rem system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#edMini [data-ok]{background:#eba91a;color:#06303a}
+#edToast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,12px);opacity:0;z-index:9700;background:#1d7a4d;color:#fff;padding:9px 16px;border-radius:99px;font:700 .85rem system-ui,sans-serif;pointer-events:none;transition:.25s}
+#edToast.on{opacity:1;transform:translate(-50%,0)}#edToast.bad{background:#b3261e}
+@media(max-width:700px){#edBar{flex-wrap:wrap;justify-content:center;gap:8px;text-align:center;bottom:8px}#edBar span{display:none}}
+
+.ed-busy #edBar{display:none}
+.ed-mode .wa-float{display:none}
+@media(max-width:700px){#edMini{left:8px!important;right:8px;flex-wrap:wrap;justify-content:space-between}#edMini small{max-width:none;width:100%}}

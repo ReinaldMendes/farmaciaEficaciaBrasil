@@ -94,3 +94,9 @@ API: `GET /api/public/banners` (público) e `/api/admin/banners` (CRUD, exige lo
 
 ## Tour guiado do painel
 Na primeira entrada no painel abre sozinho um tour de 12 passos (Painel, Pedidos, Produtos, Categorias, Banners, Mercado Livre, Frete, Agenda, Configurações, Ver catálogo). Setas do teclado navegam, Esc fecha. Fica salvo no navegador (`eb_tour_v1`) para não reaparecer; o botão **✨ Tour guiado** no menu lateral reabre quando quiser. Para editar os textos, veja a lista `TOUR` em `frontend/admin/admin.js`.
+
+## Edição direta dos textos do site
+No painel, o botão **✏️ Editar textos no site** (menu lateral) abre o site em modo de edição: os textos editáveis ganham contorno dourado; é só clicar, alterar e clicar fora (salva sozinho). `*palavra*` vira destaque dourado; **Restaurar original** volta ao texto de fábrica; Esc cancela. Visitantes não veem nada disso (precisa do login do painel; o token vai só no `#editar=` da URL e é apagado na hora).
+- Textos editáveis = elementos com `data-edit="chave"` em `frontend/index.html` (adicione o atributo para liberar outro texto).
+- Guardados em `settings.texts` (rotas `PUT /api/admin/texts`, entregues em `GET /api/public/config`); o servidor já injeta no HTML da home (bom para o Google). "Sobre nós" (título e texto) grava nos mesmos campos da tela Configurações.
+- Nomes, descrições e preços de **produtos** continuam sendo editados em Produtos.

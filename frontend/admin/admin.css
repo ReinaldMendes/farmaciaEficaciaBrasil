@@ -123,3 +123,5 @@ td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}t
 .tour__dots{display:flex;gap:5px;margin:14px 0 12px;flex-wrap:wrap}.tour__dots i{width:7px;height:7px;border-radius:99px;background:#d9d4c6}.tour__dots i.on{width:20px;background:var(--gold)}
 .tour__a{display:flex;gap:8px;align-items:center}
 @media(max-width:700px){.tour__card{padding:16px 16px 14px}.tour__t{font-size:1.35rem}}
+
+.nav__tour--edit{margin-bottom:6px;background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.22)}.nav__tour--edit:hover{background:rgba(255,255,255,.16);color:#fff}

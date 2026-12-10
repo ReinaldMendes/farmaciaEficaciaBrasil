@@ -234,6 +234,18 @@ router.put('/settings', wrap(async (req, res) => {
   await setSetting('store', next); res.json(next);
 }));
 
+// ---------- textos editáveis do site (edição direta na página) ----------
+router.put('/texts', wrap(async (req, res) => {
+  const key = String(req.body.key || ''); let value = String(req.body.value ?? '').replace(/\r/g, '').replace(/<[^>]*>/g, '').trim().slice(0, 3000);
+  if (!/^[a-z0-9._-]{1,60}$/.test(key)) return res.status(400).json({ error: 'Texto inválido.' });
+  if (key === 'about.title' || key === 'about.body') {   // mesmos campos da tela Configurações
+    const cur = await getSetting('store'); const next = { ...cur, [key === 'about.title' ? 'about_title' : 'about']: value };
+    await setSetting('store', next); return res.json({ ok: true });
+  }
+  const t = await getSetting('texts', {}); if (value) t[key] = value; else delete t[key];
+  await setSetting('texts', t); res.json({ ok: true });
+}));
+
 // ---------- agenda ----------
 router.get('/agenda', wrap(async (req, res) => {
   const from = req.query.from || new Date(Date.now() - 86400000 * 31).toISOString();

@@ -13,9 +13,9 @@ const productCols = `p.id,p.name,p.slug,p.short_desc,p.price,p.promo_price,p.ima
   p.requires_prescription,p.price_on_request,p.category_id,c.name AS category_name,c.slug AS category_slug`;
 
 router.get('/config', wrap(async (req, res) => {
-  const s = await getSetting('store');
-  res.set('Cache-Control', 'public, max-age=60');
-  res.json({ name: s.name, tagline: s.tagline, whatsapp: s.whatsapp, phone: s.phone, email: s.email, address: s.address,
+  const s = await getSetting('store'); const texts = await getSetting('texts', {});
+  res.set('Cache-Control', 'public, max-age=15');
+  res.json({ texts, name: s.name, tagline: s.tagline, whatsapp: s.whatsapp, phone: s.phone, email: s.email, address: s.address,
     hours: s.hours, instagram: s.instagram, about_title: s.about_title, about: s.about, pix_note: s.pix_note, min_order: s.min_order || 0 });
 }));
 
