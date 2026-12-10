@@ -103,3 +103,8 @@ No painel, o botão **✏️ Editar textos no site** (menu lateral) abre o site 
 
 ## Miniatura ao compartilhar o link
 Home e categorias usam `frontend/assets/og-eficacia.jpg` (1200x630, logo oficial); páginas de produto usam a foto do produto (JPG 1200x630 quando a foto está no Cloudinary — rode `npm run rehost:images`). Defina `PUBLIC_URL` no Railway (endereço final com https). Se o WhatsApp mostrar a miniatura antiga, limpe o cache em https://developers.facebook.com/tools/debug/ (Depurador de Compartilhamento) informando o link.
+
+## Mensalidade da plataforma (Pix)
+Aba **Mensalidade** no painel: valor, QR Code Pix, Pix copia e cola, botão **Enviar comprovante** (abre o WhatsApp com a mensagem pronta) e **marcar como pago**. Um aviso aparece no topo do painel 7 dias antes do vencimento (amarelo) e depois dele (vermelho), até o mês ser marcado como pago. O QR é Pix estático (valor fixo, chave CNPJ) e é gerado no servidor.
+Ajustes por variáveis no Railway (opcionais; entre parênteses o padrão): `BILLING_AMOUNT` (49.90), `BILLING_DUE_DAY` (10), `BILLING_START` (2027-01 = mês da 1ª cobrança), `BILLING_PIX_KEY` (58970471000102), `BILLING_NAME` (RM Gestão), `BILLING_CITY` (Ponta Grossa), `BILLING_PHONE` (5542991562593), `BILLING_ENABLED` (true; `false` desliga tudo).
+Obs.: "marcar como pago" é informado pela cliente — confira o comprovante recebido no WhatsApp.

@@ -1,7 +1,7 @@
 {
   "name": "eficacia-brasil-api",
   "version": "1.0.0",
-  "description": "API do cat\u00e1logo e painel da Farm\u00e1cia Efic\u00e1cia Brasil",
+  "description": "API do catálogo e painel da Farmácia Eficácia Brasil",
   "main": "src/server.js",
   "type": "commonjs",
   "engines": {
@@ -21,6 +21,7 @@
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.1",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "qrcode": "^1.5.4"
   }
 }

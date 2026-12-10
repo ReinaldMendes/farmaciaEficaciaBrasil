@@ -234,6 +234,16 @@ router.put('/settings', wrap(async (req, res) => {
   await setSetting('store', next); res.json(next);
 }));
 
+// ---------- mensalidade da plataforma (Pix) ----------
+const billing = require('../billing');
+router.get('/billing', wrap(async (req, res) => { const b = await getSetting('billing', { paid: {} }); res.json(await billing.info(b.paid || {})); }));
+router.put('/billing/paid', wrap(async (req, res) => {   // "informei o pagamento" do mês (o dono da plataforma confere o comprovante)
+  const month = String(req.body.month || billing.ym(new Date())); if (!/^\d{4}-\d{2}$/.test(month)) return res.status(400).json({ error: 'Mês inválido.' });
+  const b = await getSetting('billing', { paid: {} }); b.paid = b.paid || {};
+  if (req.body.paid === false) delete b.paid[month]; else b.paid[month] = { at: new Date().toISOString(), by: req.admin.email };
+  await setSetting('billing', b); res.json(await billing.info(b.paid));
+}));
+
 // ---------- textos editáveis do site (edição direta na página) ----------
 router.put('/texts', wrap(async (req, res) => {
   const key = String(req.body.key || ''); let value = String(req.body.value ?? '').replace(/\r/g, '').replace(/<[^>]*>/g, '').trim().slice(0, 3000);

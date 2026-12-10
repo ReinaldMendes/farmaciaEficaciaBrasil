@@ -50,18 +50,19 @@ $('#loginForm').onsubmit = async (e) => {
 };
 
 /* ---------- navegação ---------- */
-const ROUTES = [['painel', 'Painel', '◈'], ['pedidos', 'Pedidos', '🧾'], ['produtos', 'Produtos', '❖'], ['categorias', 'Categorias', '☰'], ['banners', 'Banners', '🖼'], ['mercadolivre', 'Mercado Livre', '🛒'], ['frete', 'Frete', '🚚'], ['agenda', 'Agenda', '📅'], ['config', 'Configurações', '⚙']];
+const ROUTES = [['painel', 'Painel', '◈'], ['pedidos', 'Pedidos', '🧾'], ['produtos', 'Produtos', '❖'], ['categorias', 'Categorias', '☰'], ['banners', 'Banners', '🖼'], ['mercadolivre', 'Mercado Livre', '🛒'], ['frete', 'Frete', '🚚'], ['agenda', 'Agenda', '📅'], ['mensalidade', 'Mensalidade', '💳'], ['config', 'Configurações', '⚙']];
 const VIEWS = {};
 async function boot() {
   $('#login').hidden = true; $('#app').hidden = false;
   try { ME = await api('/me'); } catch (e) { return; }
   const q = new URLSearchParams(location.search);
   if (q.get('ml')) { history.replaceState(null, '', '/admin/#/mercadolivre'); setTimeout(() => q.get('ml') === 'ok' ? toast('Mercado Livre conectado com sucesso!') : toast('Falha ao conectar: ' + (q.get('msg') || 'tente novamente'), true), 400); }
-  route();
+  route(); loadBill();
   if (!tourSeen()) setTimeout(() => { if (!tourEl && TOKEN) startTour(); }, 1200);
 }
 async function route() {
   if (!TOKEN) return;
+  if (window.BILL) { const bb = $('#billBar'); if (bb && (location.hash || '').startsWith('#/mensalidade')) bb.hidden = true; else if (bb && window.BILL.remind) bb.hidden = false; }
   const key = (location.hash.match(/^#\/(\w+)/) || [])[1] || 'painel';
   const cur = ROUTES.find(r => r[0] === key) || ROUTES[0];
   $('#navLinks').innerHTML = ROUTES.map(r => `<a href="#/${r[0]}" class="${r[0] === cur[0] ? 'on' : ''}"><span class="i">${r[2]}</span>${r[1]}${r[0] === 'pedidos' && window.__newOrders ? `<span class="badge">${window.__newOrders}</span>` : ''}</a>`).join('');
@@ -437,6 +438,54 @@ VIEWS.config = async () => {
 };
 
 
+/* =========================== MENSALIDADE (Pix) =========================== */
+const fdate = (iso) => iso ? iso.split('-').reverse().join('/') : '';
+const BSTATE = { pago: ['Pago', 'ok'], em_dia: ['Em dia', 'ok'], vence_em_breve: ['Vence em breve', 'warn'], atrasado: ['Em atraso', 'bad'], nao_iniciada: ['Ainda não iniciada', 'off'] };
+function billText(b) {
+  if (b.state === 'nao_iniciada') return `A primeira cobrança é em <b>${b.first_charge_label}</b> (todo dia ${b.due_day}). Os dados de pagamento já ficam aqui.`;
+  if (b.state === 'pago') return `Mensalidade de <b>${b.month_label}</b> paga. Próximo vencimento: <b>${fdate(b.next_due)}</b>.`;
+  if (b.state === 'atrasado') return `A mensalidade de <b>${b.month_label}</b> venceu em ${fdate(b.due_date)} (há ${-b.days_to_due} dia${b.days_to_due === -1 ? '' : 's'}). Pague pelo Pix e envie o comprovante.`;
+  return b.days_to_due === 0 ? `A mensalidade de <b>${b.month_label}</b> <b>vence hoje</b>.` : `A mensalidade de <b>${b.month_label}</b> vence em <b>${b.days_to_due} dia${b.days_to_due === 1 ? '' : 's'}</b> (${fdate(b.due_date)}).`;
+}
+async function loadBill() {
+  const bar = $('#billBar'); if (!bar) return;
+  try {
+    const b = await api('/billing'); window.BILL = b;
+    if (!b.remind || (location.hash || '').startsWith('#/mensalidade')) { bar.hidden = true; return; }
+    bar.className = 'billbar billbar--' + (b.state === 'atrasado' ? 'bad' : 'warn');
+    bar.innerHTML = `<span>💳 ${billText(b)}</span><a href="#/mensalidade" class="btn btn--gold btn--sm">Pagar / enviar comprovante</a>`; bar.hidden = false;
+  } catch (e) { bar.hidden = true; }
+}
+async function copyText(t) { try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (x) {} a.remove(); } }
+VIEWS.mensalidade = async () => {
+  const b = await api('/billing'); window.BILL = b; const [lab, cls] = BSTATE[b.state] || BSTATE.em_dia, money = brl(b.amount);
+  $('#billBar').hidden = true;
+  b.next_due = (() => { const [y, m] = b.month.split('-').map(Number), d = new Date(y, m, b.due_day); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  $('#view').innerHTML = `<div class="cols2">
+    <div class="card bill"><h3>Mensalidade da plataforma</h3>
+      <div class="bill__top"><div><div class="bill__val">${money}<small>/mês</small></div><p class="bill__desc">${esc(b.description)}</p></div><span class="bpill bpill--${cls}">${lab}</span></div>
+      <p class="bill__txt">${billText(b)}</p>
+      <div class="bill__rows"><div><small>Vencimento</small><b>todo dia ${b.due_day}</b></div><div><small>Chave Pix (CNPJ)</small><b>${b.pix_key.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')}</b></div><div><small>Recebedor</small><b>${esc(b.receiver)}</b></div></div>
+      <div class="bill__acts"><a class="btn btn--gold" id="bWa" href="${b.whatsapp_url}" target="_blank" rel="noopener">📎 Enviar comprovante no WhatsApp</a>
+        ${b.state === 'pago' ? '<button class="btn btn--line" id="bUnpaid">Desfazer “pago”</button>' : '<button class="btn btn--ink" id="bPaid">Já enviei — marcar como pago</button>'}</div>
+      <p class="bill__hint">Depois de pagar, toque em “Enviar comprovante” (abre o WhatsApp com a mensagem pronta, é só anexar a imagem ou o PDF do comprovante). WhatsApp: (${b.phone.slice(2, 4)}) ${b.phone.slice(4, 9)}-${b.phone.slice(9)}.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="card bill__pay"><h3>Pagar com Pix</h3>
+        <div class="bill__qr">${b.qr_svg}</div>
+        <p class="bill__qrhint">Abra o app do seu banco → Pix → <b>Ler QR Code</b>. O valor (${money}) já vem preenchido.</p>
+        <div class="fld"><label>Pix copia e cola</label><textarea id="bCode" rows="3" readonly>${esc(b.pix_payload)}</textarea></div>
+        <button class="btn btn--ink" id="bCopy" style="width:100%">Copiar código Pix</button>
+        <button class="btn btn--line" id="bCopyKey" style="width:100%;margin-top:8px">Copiar chave Pix (CNPJ)</button></div>
+      ${b.history.length ? `<div class="card"><h3>Pagamentos informados</h3><ul class="bill__hist">${b.history.map(h => `<li><span>${h.label}</span><span>✔ ${dt(h.at)}</span></li>`).join('')}</ul></div>` : ''}
+    </div></div>`;
+  $('#bCopy').onclick = async () => { await copyText(b.pix_payload); toast('Código Pix copiado'); };
+  $('#bCopyKey').onclick = async () => { await copyText(b.pix_key); toast('Chave Pix copiada'); };
+  $('#bCode').onclick = (e) => e.target.select();
+  const set = (paid) => guard(async () => { await api('/billing/paid', { method: 'PUT', body: { month: b.month, paid } }); toast(paid ? 'Marcado como pago. Obrigado!' : 'Marcação desfeita'); VIEWS.mensalidade(); });
+  if ($('#bPaid')) $('#bPaid').onclick = set(true); if ($('#bUnpaid')) $('#bUnpaid').onclick = set(false);
+};
+
 /* =========================== TOUR GUIADO =========================== */
 const TOUR_KEY = 'eb_tour_v1';
 const TOUR = [
@@ -449,6 +498,7 @@ const TOUR = [
   { route: 'mercadolivre', nav: 'mercadolivre', title: 'Mercado Livre', text: 'Conecte a conta do Mercado Livre e publique produtos direto daqui. Atenção: o Mercado Livre <b>não permite</b> medicamentos e manipulados — use para cosméticos, suplementos permitidos e outros itens liberados.' },
   { route: 'frete', nav: 'frete', el: '#barAct .btn', title: 'Frete', text: 'Defina retirada na loja, entrega local e envio para outras regiões, por cidade, estado ou faixa de CEP. Você escolhe valor base, valor por kg, prazo e <b>frete grátis acima de</b> determinado valor.' },
   { route: 'agenda', nav: 'agenda', el: '#barAct .btn', title: 'Agenda', text: 'Registre atendimentos, retiradas e entregas. A agenda pode ser <b>assinada</b> no Google Agenda, Apple ou Outlook para ver os compromissos no celular.' },
+  { route: 'mensalidade', nav: 'mensalidade', title: 'Mensalidade', text: 'Aqui ficam o <b>QR Code Pix</b> e o Pix copia e cola da mensalidade da plataforma (hospedagem e armazenamento das fotos). Depois de pagar, use <b>Enviar comprovante</b> — abre o WhatsApp com a mensagem pronta. Quando o vencimento se aproxima, um aviso aparece no topo do painel.' },
   { route: 'config', nav: 'config', title: 'Configurações', text: 'Dados da loja (WhatsApp que recebe os pedidos, telefone, endereço, horário), texto do “Sobre” e a <b>troca de senha</b> do painel. Mantenha tudo atualizado: o site usa essas informações.' },
   { sel: '#editBtn', title: 'Editar textos no site', text: 'Abre o site em <b>modo de edição</b>: clique em qualquer texto com contorno dourado (título, apresentação, “Como pedir”, “Sobre nós”, contato…), altere e clique fora — salva sozinho. Use *asteriscos* para destacar uma palavra em dourado. Para voltar ao texto original, use <b>Restaurar original</b>.' },
   { sel: '.nav__foot a', title: 'Ver catálogo', text: 'Abre o site como o cliente vê, em outra aba. Depois de mudar algo, vale conferir por lá.' },
