@@ -505,7 +505,7 @@ function tourPlace() {
   else { x = (vw - cw) / 2; y = vh - ch - m; }
   card.style.left = Math.min(Math.max(m, x), vw - cw - m) + 'px'; card.style.top = Math.min(Math.max(m, y), vh - ch - m) + 'px';
 }
-$('#editBtn').onclick = () => { window.open('/#editar=' + encodeURIComponent(TOKEN || ''), '_blank'); };
+$('#editBtn').onclick = () => { window.open('/#editar=' + encodeURIComponent(TOKEN || '') + '&api=' + encodeURIComponent(API || ''), '_blank'); };
 $('#tourBtn').onclick = () => { $('#nav').classList.remove('on'); $('#scrim').hidden = true; startTour(); };
 
 /* ---------- start ---------- */

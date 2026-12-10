@@ -3,7 +3,7 @@
   'use strict';
   const TK = () => { try { return sessionStorage.getItem('eb_edit'); } catch (e) { return null; } };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const API_BASE = (typeof API !== 'undefined' ? API : '') || '';
+  const API_BASE = (() => { try { const x = sessionStorage.getItem('eb_edit_api'); if (x !== null && x !== '') return x.replace(/\/$/, ''); } catch (e) {} return (typeof API !== 'undefined' ? API : '') || ''; })();
   const KEYS_CFG = new Set(['about.title', 'about.body']);
   let defs = {}, cur = null, bar = null, mini = null, toastT;
 
@@ -18,7 +18,7 @@
   async function put(key, value) {
     const r = await fetch(API_BASE + '/api/admin/texts', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TK() }, body: JSON.stringify({ key, value }) });
     if (r.status === 401) { try { sessionStorage.removeItem('eb_edit'); } catch (e) {} throw new Error('Sessão expirada. Abra de novo pelo painel (Editar textos no site).'); }
-    if (!r.ok) throw new Error('Não foi possível salvar.');
+    if (!r.ok) throw new Error(r.status === 404 ? 'O servidor ainda não tem a versão nova (erro 404). Atualize o back-end no Railway.' : 'Não foi possível salvar (erro ' + r.status + ').');
   }
 
   function finish(el, save) {
@@ -27,7 +27,7 @@
     const v = el.innerText.replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
     if (!v || v === before) { el.innerHTML = el._beforeHtml; if (!v) say('O texto não pode ficar vazio.', true); return; }
     el.innerHTML = html(key, v); el.dataset.raw = v;
-    put(key, v === defs[key] ? '' : v).then(() => say('Salvo ✓')).catch(e => { say(e.message, true); el.innerHTML = el._beforeHtml; });
+    put(key, v === defs[key] ? '' : v).then(() => say('Salvo ✓')).catch(e => { say(e.name === 'TypeError' ? 'Sem conexão com a API (' + (API_BASE || location.origin) + ').' : e.message, true); el.innerHTML = el._beforeHtml; });
   }
   function begin(el) {
     if (cur === el) return; if (cur) finish(cur, true);
@@ -47,9 +47,12 @@
   }
 
   async function start() {
-    // confere o token antes de ligar o modo de edição
-    try { const r = await fetch(API_BASE + '/api/admin/settings', { headers: { Authorization: 'Bearer ' + TK() }, cache: 'no-store' }); if (!r.ok) throw 0; }
-    catch (e) { try { sessionStorage.removeItem('eb_edit'); } catch (x) {} say('Não foi possível abrir a edição: entre de novo no painel e clique em “Editar textos no site”.', true); document.getElementById('edToast').style.cssText = 'bottom:20px;max-width:90vw;text-align:center;border-radius:14px'; return; }
+    // verificação do login: só avisa (não bloqueia) e diz o motivo exato
+    try {
+      const r = await fetch(API_BASE + '/api/admin/me', { headers: { Authorization: 'Bearer ' + TK() }, cache: 'no-store' });
+      if (r.status === 401) { say('Sessão do painel expirada. Entre de novo no painel e clique em “Editar textos no site”.', true); document.getElementById('edToast').style.cssText = 'bottom:20px;max-width:90vw;text-align:center;border-radius:14px'; try { sessionStorage.removeItem('eb_edit'); } catch (x) {} return; }
+      if (!r.ok) { say('Atenção: a API respondeu erro ' + r.status + ' em ' + (API_BASE || location.origin) + '. A edição pode não salvar.', true); }
+    } catch (e) { say('Atenção: sem conexão com a API (' + (API_BASE || location.origin) + '). A edição pode não salvar.', true); }
     try {   // textos originais (sem edições) para o botão "restaurar"
       const t = await (await fetch('/index.html?orig=1')).text(), d = new DOMParser().parseFromString(t, 'text/html');
       $$('[data-edit]', d).forEach(e => { if (!KEYS_CFG.has(e.dataset.edit)) defs[e.dataset.edit] = rawOf(e); });

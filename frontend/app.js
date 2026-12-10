@@ -1,9 +1,9 @@
 /* modo de edição de textos: o painel abre o site com #editar=TOKEN */
 (function () {
   try {
-    const m = location.hash.match(/^#editar=([\w.\-]+)$/);
-    if (m) { sessionStorage.setItem('eb_edit', m[1]); history.replaceState(null, '', location.pathname + location.search); }
-    if (sessionStorage.getItem('eb_edit')) { const s = document.createElement('script'); s.src = '/editor.js?v=2'; s.defer = true; document.head.appendChild(s); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/editor.css'; document.head.appendChild(l); }
+    const m = location.hash.match(/^#editar=([\w.\-]+)(?:&api=([^&]*))?$/);
+    if (m) { sessionStorage.setItem('eb_edit', m[1]); sessionStorage.setItem('eb_edit_api', m[2] ? decodeURIComponent(m[2]) : ''); history.replaceState(null, '', location.pathname + location.search); }
+    if (sessionStorage.getItem('eb_edit')) { const s = document.createElement('script'); s.src = '/editor.js?v=3'; s.defer = true; document.head.appendChild(s); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/editor.css'; document.head.appendChild(l); }
   } catch (e) {}
 })();
 /* Farmácia Eficácia Brasil — catálogo (vanilla JS, sem build) */
